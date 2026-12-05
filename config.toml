@@ -1,0 +1,16 @@
+# Configuration non secrète de l'agent de veille.
+# Les secrets (DATABASE_URL, NTFY_TOPIC, clés d'API…) passent par les variables d'environnement.
+# Une clé inconnue dans une section provoque une erreur au démarrage (protection contre les fautes de frappe).
+
+[notify]
+# Canaux activés : "ntfy", "console". Avec --dry-run, seule la console est utilisée.
+channels = ["ntfy"]
+timezone = "Europe/Paris"
+# Heures calmes (heure locale de `timezone`) : seules les alertes d'importance 5 passent.
+quiet_hours_start = 23
+quiet_hours_end = 7
+
+[db]
+# `veille db prune` vide le texte des articles plus vieux que ce nombre de jours
+# (titre, URL et embedding sont conservés).
+prune_content_after_days = 90

@@ -1,0 +1,64 @@
+[project]
+name = "veille"
+version = "0.1.0"
+description = "Agent de veille (Nvidia, Anthropic, OpenAI) avec alertes push, sans framework d'agent"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastembed>=0.9.1",
+    "feedparser>=6.0.14",
+    "httpx>=0.29.0",
+    "openai>=3.65.0",
+    "pgvector>=0.5.1",
+    "psycopg[binary]>=3.3.9",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+    "selectolax>=1.0.2",
+    "structlog>=26.1.0",
+    "tenacity>=9.2.1",
+    "trafilatura>=2.4.0",
+    "typer>=0.29.3",
+]
+
+[project.scripts]
+veille = "veille.__main__:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/veille"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "ASYNC", "DTZ"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src"]
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["feedparser.*", "pgvector.*", "trafilatura.*", "fastembed.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+markers = ["db: tests d'intégration qui exigent une base Postgres (TEST_DATABASE_URL)"]
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "respx>=0.23.1",
+    "ruff>=0.17.6",
+]
