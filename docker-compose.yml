@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: veille
       POSTGRES_DB: veille
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"  # accessible depuis cette machine uniquement
     volumes:
       - pgdata:/var/lib/postgresql/data
       # Exécuté seulement à la création du volume : crée la base veille_test.
