@@ -1,0 +1,22 @@
+# Base de développement locale : Postgres 17 + pgvector.
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: veille
+      POSTGRES_PASSWORD: veille
+      POSTGRES_DB: veille
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Exécuté seulement à la création du volume : crée la base veille_test.
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U veille -d veille"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:
