@@ -1,4 +1,4 @@
-# Veille IA : Nvidia, Anthropic, OpenAI
+# AI Watchtower : veille Nvidia, Anthropic, OpenAI
 
 Agent Python qui surveille l'actualité de Nvidia, Anthropic et OpenAI et envoie une
 notification push (ntfy) quand il se passe quelque chose d'important. Il envoie **une seule
@@ -69,3 +69,7 @@ effacent son schéma : ne jamais pointer `TEST_DATABASE_URL` vers une base utile
 - **ntfy en publication JSON** plutôt qu'avec les en-têtes `Title`/`Tags` : les en-têtes HTTP
   n'acceptent que l'ASCII, alors que les titres contiennent des accents et des emojis.
 - **Interface `Notifier`** : ajouter un canal (e-mail, Telegram…) ne touche pas au pipeline.
+
+## Licence
+
+[MIT](LICENSE).
