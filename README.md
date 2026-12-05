@@ -5,7 +5,10 @@ notification push (ntfy) quand il se passe quelque chose d'important. Il envoie 
 alerte par événement**, et seulement si l'événement compte.
 
 Il n'utilise **aucun framework d'agent** : la boucle, l'état, les retries, le scoring et la
-déduplication sont écrits à la main.
+déduplication sont implémentés directement, sans bibliothèque d'orchestration.
+
+Développé avec Claude Code, à partir d'un cahier des charges découpé en phases
+([docs/PLAN.md](docs/PLAN.md)), avec une relecture et une validation à chaque étape.
 
 > Projet en cours de construction, phase par phase. État actuel : **phase 0** (socle : config,
 > base de données, notifications).
