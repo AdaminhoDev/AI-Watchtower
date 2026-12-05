@@ -63,7 +63,7 @@ class Settings(BaseSettings):
     ntfy_server: str = "https://ntfy.sh"
     ntfy_topic: str | None = None
     ntfy_token: SecretStr | None = None
-    http_user_agent: str = "veille-ia/0.1"
+    http_user_agent: str = "ai-watchtower/0.1"
 
     # --- Sections de config.toml ---
     notify: NotifyConfig = Field(default_factory=NotifyConfig)

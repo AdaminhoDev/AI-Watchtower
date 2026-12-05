@@ -70,7 +70,7 @@ def test_notify(
 
     now = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
     msg = Notification(
-        title="✅ Veille IA : notification de test",
+        title="✅ AI Watchtower : notification de test",
         body=f"Si tu lis ceci, le canal fonctionne. Envoyé le {now}.",
         priority=3,
         tags=["white_check_mark"],

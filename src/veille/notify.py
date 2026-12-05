@@ -76,7 +76,7 @@ class NtfyNotifier:
         topic: str,
         token: str | None = None,
         *,
-        user_agent: str = "veille-ia",
+        user_agent: str = "ai-watchtower",
         client: httpx.AsyncClient | None = None,
         timeout: float = 15.0,
     ) -> None:
