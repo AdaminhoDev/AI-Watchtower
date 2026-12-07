@@ -88,6 +88,42 @@ def quote_session(ts: datetime) -> date | None:
     return local.date()
 
 
+def previous_weekday(day: date) -> date:
+    step = 3 if day.weekday() == 0 else 1  # lundi → vendredi
+    return day - timedelta(days=step)
+
+
+@dataclass(frozen=True)
+class RecordedClose:
+    """Cours de clôture d'une séance passée, tel qu'on l'a nous-mêmes enregistré."""
+
+    ts: datetime
+    price: float
+
+
+def reference_close(quote: Quote, recorded: RecordedClose | None, *, tolerance_pct: float) -> float:
+    """Clôture précédente à laquelle comparer le cours.
+
+    Par défaut, le champ `pc` de Finnhub. Mais ce champ peut être faux : pour ANT, introduite
+    le 19/11/2026, Finnhub renvoyait encore le prix d'introduction (83 $) le 7 décembre, alors
+    que la clôture du 4 était à 126 $, d'où une hausse fictive de 39 %. Si on a enregistré
+    nous-mêmes la clôture de la séance précédente et qu'elle s'écarte de `pc` de plus de
+    `tolerance_pct`, c'est elle qui fait foi.
+
+    Notre clôture n'est retenue que si c'est bien un cours de 16 h, le jour de semaine qui
+    précède la séance du cours. Après un jour férié, ou si une séance n'a pas été enregistrée,
+    on ne compare pas à une clôture plus ancienne : on reste sur `pc`.
+    """
+    session = quote_session(quote.ts)
+    if recorded is None or session is None:
+        return quote.prev_close
+    local = recorded.ts.astimezone(NEW_YORK)
+    if local.time() != MARKET_CLOSE or local.date() != previous_weekday(session):
+        return quote.prev_close
+    gap = abs(quote.prev_close - recorded.price) / recorded.price * 100
+    return quote.prev_close if gap <= tolerance_pct else recorded.price
+
+
 _DAYS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
 _MONTHS = [
     "janvier", "février", "mars", "avril", "mai", "juin",
@@ -114,8 +150,11 @@ def price_rule(
     now: datetime,
     quote_url: str,
     cfg: RulesConfig,
+    prev_close: float | None = None,
 ) -> RuleHit | None:
     """Variation par rapport à la clôture précédente au-delà du seuil.
+
+    `prev_close` : clôture de référence (voir `reference_close`), `quote.prev_close` sinon.
 
     - Pendant la séance du cours : alerte « intraday » (règle `price`).
     - Séance terminée : alerte de **rattrapage** sur la clôture (règle `price_close`), si
@@ -139,7 +178,8 @@ def price_rule(
             return None  # trop ancien pour mériter une alerte
         closing = True
 
-    change = (quote.price - quote.prev_close) / quote.prev_close * 100
+    reference = quote.prev_close if prev_close is None else prev_close
+    change = (quote.price - reference) / reference * 100
     if abs(change) < threshold_pct:
         return None
     importance = (
@@ -166,7 +206,7 @@ def price_rule(
         title=title,
         summary_fr=(
             f"Action {name} ({quote.ticker}) : {moment} par rapport à la clôture "
-            f"précédente ({_fmt_price(quote.prev_close)} → {_fmt_price(quote.price)}). "
+            f"précédente ({_fmt_price(reference)} → {_fmt_price(quote.price)}). "
             "Information de marché, pas un conseil d'investissement."
         ),
         url=quote_url.format(ticker=quote.ticker),

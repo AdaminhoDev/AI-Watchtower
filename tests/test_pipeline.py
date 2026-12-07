@@ -354,3 +354,40 @@ async def test_quiet_hours_defer_all_but_importance_5(conn: Conn) -> None:
     stats, _ = await _run_full(conn, [recorder], FakeChat(triage_json(2)), now=morning)
     assert stats.alerts_sent == 4 and stats.alerts_deferred == 0
     assert "Nvidia · NVDA a clôturé en baisse de 6,2 %" in [n.title for n in recorder.sent]
+
+
+@respx.mock
+async def test_ant_stale_finnhub_prev_close_is_corrected_by_our_friday_close(conn: Conn) -> None:
+    """Cas réel du 7/12 : Finnhub donne pour ANT `pc` = 83 $ (prix d'introduction) alors que
+    la clôture de vendredi, enregistrée par une exécution précédente, est à 126 $. L'alerte
+    doit être une baisse de 8,4 %, pas une hausse de 39 %."""
+    settings = Settings(
+        finnhub_api_key="fh_key",
+        collectors=CollectorsConfig(
+            prices=PricesConfig(tickers={"ANT": TickerConfig(company="anthropic", threshold_pct=8)})
+        ),
+        alerts=AlertsConfig(window_hours=24 * 30),
+    )
+    quotes = iter(
+        [  # vendredi 4/12 16 h, puis lundi 7/12 9 h 32 (New York)
+            {"c": 126.0, "pc": 121.04, "t": 1796418000},
+            {"c": 115.38, "pc": 83, "t": 1796653973},
+        ]
+    )
+    respx.get("https://finnhub.io/api/v1/quote").mock(
+        side_effect=lambda _request: httpx.Response(200, json=next(quotes))
+    )
+    recorder = Recorder()
+
+    async def run(now: datetime) -> None:
+        async with httpx.AsyncClient() as client:
+            await pipeline.run_once(
+                settings, conn, [recorder], client=client, embedder=None, llm=None, now=now,
+                bootstrap=False,
+            )  # fmt: skip
+
+    await run(datetime(2026, 12, 4, 21, 5, tzinfo=UTC))  # +4,1 % vendredi : rien
+    assert recorder.sent == []
+    await run(datetime(2026, 12, 7, 14, 33, tzinfo=UTC))
+    assert [n.title for n in recorder.sent] == ["Anthropic · ANT en baisse de 8,4 %"]
+    assert _count(conn, "SELECT count(*) FROM events WHERE rule_key LIKE 'price:ANT:up:%'") == 0

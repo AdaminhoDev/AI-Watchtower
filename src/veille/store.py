@@ -19,7 +19,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from veille.models import Article, Quote
-from veille.rules import RuleHit
+from veille.rules import RecordedClose, RuleHit
 
 Conn = psycopg.Connection[tuple[object, ...]]
 
@@ -126,6 +126,24 @@ def insert_price_snapshot(conn: Conn, quote: Quote) -> None:
             """,
             (quote.ticker, quote.ts, quote.price, quote.prev_close),
         )
+
+
+def last_snapshot_before(conn: Conn, ticker: str, before: datetime) -> RecordedClose | None:
+    """Dernier cours enregistré avant `before` (à `reference_close` de vérifier que c'est
+    bien la clôture de la séance précédente)."""
+    row = conn.execute(
+        """
+        SELECT ts, price FROM price_snapshots
+        WHERE ticker = %s AND ts < %s
+        ORDER BY ts DESC LIMIT 1
+        """,
+        (ticker, before),
+    ).fetchone()
+    if row is None:
+        return None
+    ts, price = row
+    assert isinstance(ts, datetime)
+    return RecordedClose(ts=ts, price=float(str(price)))
 
 
 @dataclass(frozen=True)

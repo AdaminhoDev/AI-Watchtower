@@ -21,7 +21,7 @@ from __future__ import annotations
 import asyncio
 from collections import Counter
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 
 import httpx
 
@@ -41,7 +41,7 @@ from veille.log import get_logger
 from veille.models import Article, Collector, Quote, RawItem
 from veille.normalize import Normalizer
 from veille.notify import Notifier, NotSentError, alert_notification, in_quiet_hours, send_all
-from veille.rules import evaluate_article, price_rule
+from veille.rules import NEW_YORK, evaluate_article, price_rule, reference_close
 from veille.settings import Settings
 from veille.triage import readjust, triage_pending
 
@@ -278,12 +278,26 @@ async def run_once(
     stats.quotes = len(quotes)
     for quote in quotes:
         store.insert_price_snapshot(conn, quote)
+        # Notre propre clôture de la séance précédente, pour contrôler le `pc` de Finnhub.
+        day_start = datetime.combine(quote.ts.astimezone(NEW_YORK).date(), time(), NEW_YORK)
+        recorded = store.last_snapshot_before(conn, quote.ticker, day_start)
+        reference = reference_close(
+            quote, recorded, tolerance_pct=settings.rules.price_prev_close_tolerance_pct
+        )
+        if reference != quote.prev_close:
+            log.warning(
+                "clôture précédente de Finnhub incohérente : on garde la nôtre",
+                ticker=quote.ticker,
+                finnhub_prev_close=quote.prev_close,
+                recorded_close=reference,
+            )
         price_hit = price_rule(
             quote,
             threshold_pct=settings.collectors.prices.tickers[quote.ticker].threshold_pct,
             now=now,
             quote_url=settings.collectors.prices.quote_url,
             cfg=settings.rules,
+            prev_close=reference,
         )
         # Jamais marqué « amorçage » : un cours est toujours actuel, ce n'est pas un historique
         # à taire. L'alerte part à l'exécution suivante.

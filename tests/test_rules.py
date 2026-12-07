@@ -7,10 +7,12 @@ import pytest
 from veille.models import Article, Quote
 from veille.normalize import url_hash
 from veille.rules import (
+    RecordedClose,
     RuleHit,
     evaluate_article,
     is_major_release,
     price_rule,
+    reference_close,
     session_date,
 )
 from veille.settings import RulesConfig
@@ -146,6 +148,82 @@ def test_catch_up_has_a_maximum_age() -> None:
     quote = _quote(90.0, ts=FRIDAY_CLOSE)
     assert _price(quote, now=datetime(2026, 12, 8, 20, 0, tzinfo=UTC)) is not None  # 95 h
     assert _price(quote, now=datetime(2026, 12, 8, 22, 0, tzinfo=UTC)) is None  # 97 h
+
+
+# --- Clôture de référence ---------------------------------------------------------------
+
+THURSDAY_CLOSE = datetime(2026, 12, 3, 21, 0, tzinfo=UTC)  # jeudi 16 h à New York
+MONDAY_OPEN = datetime(2026, 12, 7, 14, 32, 53, tzinfo=UTC)  # lundi 9 h 32 à New York
+
+
+def _ref(quote: Quote, recorded: RecordedClose | None) -> float:
+    return reference_close(quote, recorded, tolerance_pct=1.0)
+
+
+def test_ant_stale_prev_close_uses_our_recorded_close() -> None:
+    """Cas réel du 7/12 : Finnhub renvoie pour ANT `pc` = 83 $ (prix d'introduction du 19/11)
+    au lieu de la clôture du 4/12 (126 $). Sans contrôle : +39 % fictif. Avec notre clôture
+    de vendredi comme référence : -8,4 %, une baisse (seuil ANT : 8 %)."""
+    quote = Quote(ticker="ANT", company="anthropic", price=115.38, prev_close=83.0, ts=MONDAY_OPEN)
+    reference = _ref(quote, RecordedClose(ts=FRIDAY_CLOSE, price=126.0))
+    assert reference == 126.0
+    hit = price_rule(
+        quote, threshold_pct=8.0, now=MONDAY_OPEN, quote_url=QUOTE_URL, cfg=RULES,
+        prev_close=reference,
+    )  # fmt: skip
+    assert hit is not None
+    assert hit.key == "price:ANT:down:2026-12-07"
+    assert hit.title == "ANT en baisse de 8,4 %"
+    assert "126,00 $ → 115,38 $" in hit.summary_fr
+
+
+def test_finnhub_prev_close_kept_when_consistent() -> None:
+    """Écart sous la tolérance (cours de clôture vs clôture officielle) : on garde `pc`."""
+    quote = _quote(128.07, prev_close=138.81, ts=MONDAY_OPEN)
+    assert _ref(quote, RecordedClose(ts=FRIDAY_CLOSE, price=138.5)) == 138.81
+    assert _ref(quote, None) == 138.81
+
+
+def test_recorded_close_must_be_the_previous_session_close() -> None:
+    """Une clôture plus ancienne (séance manquée, jour férié) ou un cours de 15 h ne sert pas
+    de référence : on ne compare pas des séances qui ne se suivent pas."""
+    quote = _quote(115.38, prev_close=83.0, ts=MONDAY_OPEN)
+    assert _ref(quote, RecordedClose(ts=THURSDAY_CLOSE, price=121.04)) == 83.0
+    friday_3pm = datetime(2026, 12, 4, 20, 0, tzinfo=UTC)
+    assert _ref(quote, RecordedClose(ts=friday_3pm, price=126.0)) == 83.0
+
+
+def test_nvda_friday_close_and_monday_drop_are_two_sessions() -> None:
+    """Cas réel du 7/12 : NVDA clôture vendredi à -7,8 % (150,57 → 138,81), puis lundi à
+    l'ouverture -7,7 % (138,81 → 128,07). Deux séances, donc deux clés, deux alertes."""
+    friday = _price(_quote(138.81, prev_close=150.57, ts=FRIDAY_CLOSE), now=MONDAY_OPEN)
+    monday = _price(_quote(128.07, prev_close=138.81, ts=MONDAY_OPEN), now=MONDAY_OPEN)
+    assert friday is not None and monday is not None
+    assert friday.key == "price:NVDA:down:2026-12-04"
+    assert monday.key == "price:NVDA:down:2026-12-07"
+    assert "150,57 $ → 138,81 $" in friday.summary_fr
+    assert "138,81 $ → 128,07 $" in monday.summary_fr
+
+
+def test_nvda_monday_with_unrolled_prev_close_does_not_count_friday_twice() -> None:
+    """Si Finnhub n'a pas encore fait basculer `pc` à l'ouverture de lundi (encore la clôture
+    de jeudi), la chute de vendredi serait comptée une seconde fois : 150,57 → 136,00 = -9,7 %.
+    Notre clôture de vendredi rétablit la vraie variation du jour : -2,0 %, pas d'alerte."""
+    quote = _quote(136.0, prev_close=150.57, ts=MONDAY_OPEN)
+    reference = _ref(quote, RecordedClose(ts=FRIDAY_CLOSE, price=138.81))
+    assert reference == 138.81
+    assert _price(quote, now=MONDAY_OPEN) is not None  # sans contrôle : fausse alerte
+    hit = price_rule(
+        quote, threshold_pct=5.0, now=MONDAY_OPEN, quote_url=QUOTE_URL, cfg=RULES,
+        prev_close=reference,
+    )  # fmt: skip
+    assert hit is None
+
+
+def test_catch_up_close_checks_its_own_previous_session() -> None:
+    """Le rattrapage de vendredi se compare à la clôture de jeudi."""
+    quote = _quote(138.81, prev_close=150.57, ts=FRIDAY_CLOSE)
+    assert _ref(quote, RecordedClose(ts=THURSDAY_CLOSE, price=150.57)) == 150.57
 
 
 # --- Règles sur les articles ------------------------------------------------------------

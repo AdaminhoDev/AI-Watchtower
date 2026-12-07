@@ -148,6 +148,7 @@ price_importance = 4             # variation au-delà du seuil du ticker
 price_critical_pct = 10.0        # au-delà : importance 5
 price_critical_importance = 5
 price_catchup_max_hours = 96     # clôture ratée pendant la séance : alerte après coup
+price_prev_close_tolerance_pct = 1.0  # écart max. entre `pc` de Finnhub et notre clôture
 filing_importance = { "8-K" = 4, "S-1" = 5 }
 status_major_keywords = ["major outage", "full outage", "complete outage"]
 status_major_importance = 5
