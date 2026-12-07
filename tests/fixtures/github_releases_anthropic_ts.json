@@ -1,0 +1,56 @@
+[
+ {
+  "html_url": "https://github.com/anthropics/anthropic-sdk-typescript/releases/tag/vertex-sdk-v1.1.5",
+  "tag_name": "vertex-sdk-v1.1.5",
+  "name": "vertex-sdk-v1.1.5",
+  "body": "### Chores\n\n* **tests:** check that an API error names the URL that the Vertex client requested",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-12-03T18:30:59Z"
+ },
+ {
+  "html_url": "https://github.com/anthropics/anthropic-sdk-typescript/releases/tag/sdk-v1.17.0",
+  "tag_name": "sdk-v1.17.0",
+  "name": "sdk-v1.17.0",
+  "body": "### Features\n\n* **api:** add the beta analytics list of projects in the new projects experience\n* **api:** add the organization_url_fetch_disabled error code\n* **client:** throw CredentialsError when no credentials are found\n\n\n### Bug Fixes\n\n* **client:** name the host, cause and timeout in connection error messages\n* **client:** resend a request in the async context of the call that made it\n* **client:** retry when the connection drops part-way through a response\n\n  A connection that drops while a response body is read used to fail the call at once with the runtime's own error, which on Node ",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-12-03T18:30:56Z"
+ },
+ {
+  "html_url": "https://github.com/anthropics/anthropic-sdk-typescript/releases/tag/bedrock-sdk-v1.2.1",
+  "tag_name": "bedrock-sdk-v1.2.1",
+  "name": "bedrock-sdk-v1.2.1",
+  "body": "### Chores\n\n* **tests:** check that an API error names the URL that the Bedrock client requested",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-12-03T18:31:02Z"
+ },
+ {
+  "html_url": "https://github.com/anthropics/anthropic-sdk-typescript/releases/tag/sdk-v1.16.0",
+  "tag_name": "sdk-v1.16.0",
+  "name": "sdk-v1.16.0",
+  "body": "### Features\n\n* **api:** add support for Claude Managed Agents on Amazon Bedrock\n* **api:** add the storage_not_ready error code\n* **tools:** add `maxConcurrentCalls` to the session tool runner and the environment worker\n\n  With a value above 1, or `null` for no limit, the calls of different session threads run concurrently. Calls still run one at a time by default.\n\n\n### Bug Fixes\n\n* **environments:** claim a work item before serving it and do not stop items whose lease was lost\n\n  - The poller's `autoStop` now sends a force stop.\n  - `handleItem()` logs a failure instead of throwing it if th",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-12-01T16:39:20Z"
+ },
+ {
+  "html_url": "https://github.com/anthropics/anthropic-sdk-typescript/releases/tag/bedrock-sdk-v1.2.0",
+  "tag_name": "bedrock-sdk-v1.2.0",
+  "name": "bedrock-sdk-v1.2.0",
+  "body": "### Features\n\n* **api:** add support for Claude Managed Agents on Amazon Bedrock",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-12-01T16:39:23Z"
+ },
+ {
+  "html_url": "https://github.com/anthropics/anthropic-sdk-typescript/releases/tag/vertex-sdk-v1.1.4",
+  "tag_name": "vertex-sdk-v1.1.4",
+  "name": "vertex-sdk-v1.1.4",
+  "body": "### Bug Fixes\n\n* **vertex:** refuse the Admin API with a clear error\n\n  `organization` is no longer on the type of `AnthropicVertex['beta']`, and reading it throws an `AnthropicError`.",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-11-30T19:30:38Z"
+ }
+]

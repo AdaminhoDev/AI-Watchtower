@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?><rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">
+    <channel>
+        <title><![CDATA[OpenAI News]]></title>
+        <description><![CDATA[The OpenAI blog]]></description>
+        <link>https://openai.com/news</link>
+        <image>
+            <url>https://openai.com/apple-icon.png</url>
+            <title>OpenAI News</title>
+            <link>https://openai.com/news</link>
+        </image>
+        <generator>OpenAI</generator>
+        <lastBuildDate>Mon, 07 Dec 2026 10:44:06 GMT</lastBuildDate>
+        <atom:link href="https://openai.com/news/rss.xml" rel="self" type="application/rss+xml"/>
+        <language><![CDATA[en-US]]></language>
+        <item>
+            <title><![CDATA[Joint statement from OpenAI and Anthropic on recent advances in cryptography]]></title>
+            <description><![CDATA[OpenAI and Anthropic report weaknesses in some cryptography used online and support faster adoption of NIST’s post-quantum standards, which are unaffected.]]></description>
+            <link>https://openai.com/index/joint-statement-recent-advances-cryptography</link>
+            <guid isPermaLink="true">https://openai.com/index/joint-statement-recent-advances-cryptography</guid>
+            <category><![CDATA[Security]]></category>
+            <pubDate>Sat, 05 Dec 2026 09:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[Expanding AI access for California’s public servants]]></title>
+            <description><![CDATA[Eligible California state and local agencies can get ChatGPT Enterprise with no monthly platform fee per user and 50% off usage. Learn how to request a quote.]]></description>
+            <link>https://openai.com/index/expanding-ai-access-california-government</link>
+            <guid isPermaLink="true">https://openai.com/index/expanding-ai-access-california-government</guid>
+            <category><![CDATA[Global Affairs]]></category>
+            <pubDate>Fri, 04 Dec 2026 16:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[Sierra completes 3 months of work in 2 days with Codex]]></title>
+            <description><![CDATA[Sierra uses Codex to build and scale an internal AI platform that helps employees find answers, prepare for meetings, ship code, and more.]]></description>
+            <link>https://openai.com/business/customer-stories/sierra-internal-ai-codex</link>
+            <guid isPermaLink="true">https://openai.com/business/customer-stories/sierra-internal-ai-codex</guid>
+            <category><![CDATA[Startup]]></category>
+            <pubDate>Fri, 04 Dec 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[How we measure alignment]]></title>
+            <description><![CDATA[We measure alignment through static evals, monitoring during training and deployment, and adversarial auditing. We explain what each approach can reveal and where it falls short.]]></description>
+            <link>https://openai.com/index/how-we-measure-alignment</link>
+            <guid isPermaLink="true">https://openai.com/index/how-we-measure-alignment</guid>
+            <category><![CDATA[Safety and Alignment]]></category>
+            <pubDate>Thu, 03 Dec 2026 12:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[Intuit and OpenAI build NightFalcon to secure complex workflows]]></title>
+            <description><![CDATA[NightFalcon combines Intuit’s business context with OpenAI’s cyber capabilities to automate investigations and guide remediation.]]></description>
+            <link>https://openai.com/business/customer-stories/intuit</link>
+            <guid isPermaLink="true">https://openai.com/business/customer-stories/intuit</guid>
+            <pubDate>Thu, 03 Dec 2026 14:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[Pillsbury is rethinking access to its collective legal knowledge]]></title>
+            <description><![CDATA[Chief AI Officer Oz Benamram explains how AI could help lawyers draw on the firm’s prior work while keeping legal judgment in their hands.]]></description>
+            <link>https://openai.com/business/customer-stories/pillsbury</link>
+            <guid isPermaLink="true">https://openai.com/business/customer-stories/pillsbury</guid>
+            <pubDate>Thu, 03 Dec 2026 08:00:00 GMT</pubDate>
+        </item>
+    </channel>
+</rss>

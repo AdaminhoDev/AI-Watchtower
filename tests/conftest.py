@@ -9,12 +9,20 @@ import pytest
 
 from veille.settings import get_settings
 
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+
+
+def fixture_bytes(name: str) -> bytes:
+    return (FIXTURES / name).read_bytes()
+
 
 @pytest.fixture(autouse=True)
 def _isolated_settings(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[None]:
     """Chaque test part d'une config vide : ni le .env ni le config.toml du dépôt."""
     for key in list(os.environ):
-        if key.startswith(("NTFY_", "DATABASE_URL", "VEILLE_", "HTTP_USER_AGENT")):
+        if key.startswith(
+            ("NTFY_", "DATABASE_URL", "VEILLE_", "HTTP_USER_AGENT", "FINNHUB_", "GITHUB_TOKEN")
+        ):
             monkeypatch.delenv(key, raising=False)
     monkeypatch.chdir(tmp_path)  # pas de .env ni de config.toml dans ce dossier
     get_settings.cache_clear()

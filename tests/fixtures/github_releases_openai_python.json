@@ -1,0 +1,56 @@
+[
+ {
+  "html_url": "https://github.com/openai/openai-python/releases/tag/v3.65.0",
+  "tag_name": "v3.65.0",
+  "name": "v3.65.0",
+  "body": "## [3.65.0](https://github.com/openai/openai-python/compare/v3.64.0...v3.65.0) (2026-12-05)\n\n\n### Features\n\n* **api:** group Completions usage and costs by completion window ([#4376](https://github.com/openai/openai-python/issues/4376)) ([0a8da2d](https://github.com/openai/openai-python/commit/0a8da2d33b9139793c8b542f2034becacdc53deb))",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-12-05T04:19:10Z"
+ },
+ {
+  "html_url": "https://github.com/openai/openai-python/releases/tag/v3.64.0",
+  "tag_name": "v3.64.0",
+  "name": "v3.64.0",
+  "body": "## [3.64.0](https://github.com/openai/openai-python/compare/v3.63.0...v3.64.0) (2026-12-05)\n\n\n### ⚠ BREAKING CHANGES\n\n* **api:** Type checkers can flag direct `provider.region` access even for bucket-only callers. At runtime, reading it on a custom endpoint raises `AttributeError`. Check `provider.type != \"custom_endpoint\"` first. ([#4374](https://github.com/openai/openai-python/issues/4374))\n\n### Features\n\n* **api:** add memory and history to beta agents ([#4372](https://github.com/openai/openai-python/issues/4372)) ([cc52701](https://github.com/openai/openai-python/commit/cc52701034dd9843c84",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-12-05T02:59:33Z"
+ },
+ {
+  "html_url": "https://github.com/openai/openai-python/releases/tag/v3.63.0",
+  "tag_name": "v3.63.0",
+  "name": "v3.63.0",
+  "body": "## [3.63.0](https://github.com/openai/openai-python/compare/v3.62.2...v3.63.0) (2026-12-03)\n\n\n### Features\n\n* **api:** support monthly spend limits on project API keys ([#4366](https://github.com/openai/openai-python/issues/4366)) ([83f5849](https://github.com/openai/openai-python/commit/83f5849fc7948c9fd72a16de1f55b810780554d3))\n\n\n### Chores\n\n* **api:** clarify blocking agent context compaction ([#4361](https://github.com/openai/openai-python/issues/4361)) ([f0ec4f9](https://github.com/openai/openai-python/commit/f0ec4f94f93a110a72b8c991fd1f3155322bf957))\n* **api:** clarify environment file u",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-12-03T05:40:40Z"
+ },
+ {
+  "html_url": "https://github.com/openai/openai-python/releases/tag/v3.62.2",
+  "tag_name": "v3.62.2",
+  "name": "v3.62.2",
+  "body": "## [3.62.2](https://github.com/openai/openai-python/compare/v3.62.1...v3.62.2) (2026-12-02)\n\n\n### Bug Fixes\n\n* **api:** support websockets 17 in the realtime extra ([#4359](https://github.com/openai/openai-python/issues/4359)) ([358c61e](https://github.com/openai/openai-python/commit/358c61e59107a7ce7c304c12c8e7ec28a84c65e0))",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-12-02T02:35:18Z"
+ },
+ {
+  "html_url": "https://github.com/openai/openai-python/releases/tag/v3.62.1",
+  "tag_name": "v3.62.1",
+  "name": "v3.62.1",
+  "body": "## [3.62.1](https://github.com/openai/openai-python/compare/v3.62.0...v3.62.1) (2026-12-02)\n\n\n### Chores\n\n* upgrade ty to 1.0.0 ([#4356](https://github.com/openai/openai-python/issues/4356)) ([7e007e7](https://github.com/openai/openai-python/commit/7e007e76464183632788b6a9af840646a66249ea))",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-12-02T01:22:18Z"
+ },
+ {
+  "html_url": "https://github.com/openai/openai-python/releases/tag/v3.62.0",
+  "tag_name": "v3.62.0",
+  "name": "v3.62.0",
+  "body": "## [3.62.0](https://github.com/openai/openai-python/compare/v3.61.0...v3.62.0) (2026-12-01)\n\n\n### Features\n\n* **api:** add health alert rules and notification retrieval ([#4355](https://github.com/openai/openai-python/issues/4355)) ([e5718c0](https://github.com/openai/openai-python/commit/e5718c0b5c68ec078d72e644eeec99dc9a3710d1))\n* **examples:** improve standalone examples and add live checks ([#4354](https://github.com/openai/openai-python/issues/4354)) ([8af22db](https://github.com/openai/openai-python/commit/8af22db479754ef6ce383dc2252d399a767f7c01))\n\n\n### Documentation\n\n* use GPT-6.2 Sol ",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-12-01T22:57:00Z"
+ }
+]

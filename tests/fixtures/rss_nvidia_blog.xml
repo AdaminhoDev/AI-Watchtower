@@ -1,0 +1,317 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	xmlns:media="http://search.yahoo.com/mrss/">
+
+<channel>
+	<title>NVIDIA Blog</title>
+	<atom:link href="https://blogs.nvidia.com/feed/" rel="self" type="application/rss+xml" />
+	<link>https://blogs.nvidia.com/</link>
+	<description></description>
+	<lastBuildDate>Sat, 05 Dec 2026 01:05:33 +0000</lastBuildDate>
+	<language>en-US</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<sy:updateFrequency>
+	1	</sy:updateFrequency>
+	<generator>https://wordpress.org/?v=7.1.5</generator>
+	<item>
+		<title>NVIDIA’s Gilad Shainer: The Network Connects Racks of Servers Into ‘One Computer’</title>
+		<link>https://blogs.nvidia.com/blog/gtc-washington-dc-gilad-shainer/</link>
+		
+		<dc:creator><![CDATA[NVIDIA Writers]]></dc:creator>
+		<pubDate>Thu, 03 Dec 2026 23:53:06 +0000</pubDate>
+				<category><![CDATA[AI Infrastructure]]></category>
+		<category><![CDATA[Networking]]></category>
+		<category><![CDATA[AI Factory]]></category>
+		<category><![CDATA[GPU]]></category>
+		<category><![CDATA[GPU Computing]]></category>
+		<category><![CDATA[GTC 2026]]></category>
+		<category><![CDATA[NVIDIA Blackwell]]></category>
+		<guid isPermaLink="false">https://blogs.nvidia.com/?p=100466</guid>
+
+					<description><![CDATA[When Gilad Shainer, senior vice president of networking at NVIDIA, looks at all the components of a super intelligence (SI) factory — from servers, CPUs, GPUs and LPUs to DPUs, NICs and switches — he sees one thing. “I see a single unit of computing,” he said Thursday in a spotlight session at GTC Washington, [&#8230;]]]></description>
+										<content:encoded><![CDATA[<div id="bsf_rt_marker"></div><p><span style="font-weight: 400;">When Gilad Shainer, senior vice president of networking at NVIDIA, looks at all the components of a super intelligence (SI) factory — from servers, CPUs, GPUs and LPUs to DPUs, NICs and switches — he sees one thing.</span></p>
+<p><span style="font-weight: 400;">“I see a single unit of computing,” he said Thursday in a spotlight session at GTC Washington, D.C. “This is one computer.”</span></p>
+<p><span style="font-weight: 400;">The network is the connective tissue that turns those components from a server farm — a collection of servers — into a supercomputer, Shainer said. And NVIDIA has developed five networks to make it happen. </span></p>
+<p>&nbsp;</p>
+<div style="margin: 0 !important; padding: 0 !important; text-align: center; line-height: 1;"><a style="display: inline-flex; align-items: center; justify-content: center; margin: 0 !important; padding: 10px !important; background-color: #76b900; color: #ffffff !important; font-family: 'NVIDIA Sans', Arial, sans-serif; font-size: 16px; font-weight: bold; line-height: 1 !important; text-align: center; text-decoration: none !important; white-space: nowrap; vertical-align: top;" href="https://blogs.nvidia.com/gtc-washington-dc-2026-news/">Read All NVIDIA GTC Washington, D.C., News</a></div>
+<p>&nbsp;</p>
+<p><span style="font-weight: 400;">The networks each have a specific role but are designed together, Shainer continued. </span></p>
+<ul>
+<li style="font-weight: 400;" aria-level="1"><span style="font-weight: 400;">Scale-up links GPUs into a single unit using </span><a target="_blank" href="https://www.nvidia.com/en-us/data-center/nvlink/"><span style="font-weight: 400;">NVIDIA NVLink</span></a><span style="font-weight: 400;"> interconnect technology and currently connects 72 GPUs, with plans to grow to more than 1,000. </span></li>
+<li style="font-weight: 400;" aria-level="1"><span style="font-weight: 400;">Scale-out connects many of those units into a cluster of hundreds of thousands of GPUs using </span><a target="_blank" href="https://www.nvidia.com/en-us/networking/spectrumx/"><span style="font-weight: 400;">NVIDIA Spectrum-X Ethernet</span></a><span style="font-weight: 400;"> and </span><a target="_blank" href="https://www.nvidia.com/en-us/networking/products/infiniband/"><span style="font-weight: 400;">InfiniBand</span></a><span style="font-weight: 400;"> networking. </span></li>
+<li style="font-weight: 400;" aria-level="1"><span style="font-weight: 400;">Scale-across, with </span><a target="_blank" href="https://www.nvidia.com/en-us/networking/spectrumx/"><span style="font-weight: 400;">NVIDIA Spectrum-XGS</span></a><span style="font-weight: 400;">, links distant data centers so they can run a single workload.</span></li>
+<li style="font-weight: 400;" aria-level="1"><span style="font-weight: 400;">Context scale offers a new storage tier for inference data, built on </span><a target="_blank" href="https://www.nvidia.com/en-us/networking/products/data-processing-unit/"><span style="font-weight: 400;">NVIDIA BlueField DPUs</span></a><span style="font-weight: 400;">.</span></li>
+<li style="font-weight: 400;" aria-level="1"><span style="font-weight: 400;">Scale-in replaces the traditional front-end network and secure traffic among agents, models and storage.</span></li>
+</ul>
+<p><img fetchpriority="high" decoding="async" class="size-medium wp-image-100488" src="https://blogs.nvidia.com/wp-content/uploads/2026/12/GTC_DC_Gilad_Shainer_2_1-960x540.jpg" alt="" width="960" height="540" srcset="https://blogs.nvidia.com/wp-content/uploads/2026/12/GTC_DC_Gilad_Shainer_2_1-960x540.jpg 960w, https://blogs.nvidia.com/wp-content/uploads/2026/12/GTC_DC_Gilad_Shainer_2_1-1680x945.jpg 1680w, https://blogs.nvidia.com/wp-content/uploads/2026/12/GTC_DC_Gilad_Shainer_2_1-1280x720.jpg 1280w, https://blogs.nvidia.com/wp-content/uploads/2026/12/GTC_DC_Gilad_Shainer_2_1-1536x864.jpg 1536w, https://blogs.nvidia.com/wp-content/uploads/2026/12/GTC_DC_Gilad_Shainer_2_1-1290x725.jpg 1290w, https://blogs.nvidia.com/wp-content/uploads/2026/12/GTC_DC_Gilad_Shainer_2_1-630x354.jpg 630w, https://blogs.nvidia.com/wp-content/uploads/2026/12/GTC_DC_Gilad_Shainer_2_1-300x169.jpg 300w, https://blogs.nvidia.com/wp-content/uploads/2026/12/GTC_DC_Gilad_Shainer_2_1-400x225.jpg 400w, https://blogs.nvidia.com/wp-content/uploads/2026/12/GTC_DC_Gilad_Shainer_2_1.jpg 1920w" sizes="(max-width: 960px) 100vw, 960px" /></p>
+<p><span style="font-weight: 400;">NVIDIA may not be done adding networks. “We’ll figure out if the sixth is going to come somewhere in the future,” he said.</span></p>
+<p><span style="font-weight: 400;">In the meantime, NVIDIA is advancing network topology, Shainer said, with a multi-plane approach that improves scale while reducing the number of switches. The company also plans to demonstrate a new optical module at the </span><span style="font-weight: 400;">Optical Fiber Communication</span><span style="font-weight: 400;"> conference in March.</span></p>
+<p><span style="font-weight: 400;">Optics are a big power draw as these networks grow, Shainer explained. Optical networks use nearly 10% of compute power today, but NVIDIA has an approach to reduce it: co-packaged optics, which put the optical engine in the same package as the switch chip.</span></p>
+<p><span style="font-weight: 400;">Shainer turned to Fiachra Groarke, Lambda’s vice president of cloud and AI networking, to discuss what introducing co-packaged optics looks like at an SI factory.</span></p>
+<p><span style="font-weight: 400;">Shainer had seen Lambda’s factory himself. “In my life, I visited many data centers,” he said. “This data center I visited, I think, was the most beautiful of them all.”</span></p>
+<p><img decoding="async" class="size-medium wp-image-100489" src="https://blogs.nvidia.com/wp-content/uploads/2026/12/GTC_DC_Gilad_Shainer_5-960x540.jpg" alt="" width="960" height="540" srcset="https://blogs.nvidia.com/wp-content/uploads/2026/12/GTC_DC_Gilad_Shainer_5-960x540.jpg 960w, https://blogs.nvidia.com/wp-content/uploads/2026/12/GTC_DC_Gilad_Shainer_5-1680x945.jpg 1680w, https://blogs.nvidia.com/wp-content/uploads/2026/12/GTC_DC_Gilad_Shainer_5-1280x720.jpg 1280w, https://blogs.nvidia.com/wp-content/uploads/2026/12/GTC_DC_Gilad_Shainer_5-1536x864.jpg 1536w, https://blogs.nvidia.com/wp-content/uploads/2026/12/GTC_DC_Gilad_Shainer_5-1290x725.jpg 1290w, https://blogs.nvidia.com/wp-content/uploads/2026/12/GTC_DC_Gilad_Shainer_5-630x354.jpg 630w, https://blogs.nvidia.com/wp-content/uploads/2026/12/GTC_DC_Gilad_Shainer_5-300x169.jpg 300w, https://blogs.nvidia.com/wp-content/uploads/2026/12/GTC_DC_Gilad_Shainer_5-400x225.jpg 400w, https://blogs.nvidia.com/wp-content/uploads/2026/12/GTC_DC_Gilad_Shainer_5.jpg 1920w" sizes="(max-width: 960px) 100vw, 960px" /></p>
+<p><span style="font-weight: 400;">What made Lambda’s data center stand out to Shainer was that it’s one of the first large-scale factories running co-packaged optics. With more than 10,000 NVIDIA Blackwell Ultra GPUs split between pluggable and co-packaged optics, the two could be compared side by side.</span> <span style="font-weight: 400;"><br />
+</span><span style="font-weight: 400;"><br />
+</span><span style="font-weight: 400;">The comparison produced “really nice results,” Groarke said. Latency fell 10% as the test scaled to a full 16-rack pod, and the optics ran 15 degrees Celsius cooler than pluggable modules, while throughput and error rates held steady.</span></p>
+<p><span style="font-weight: 400;">Shainer noted the efficiencies pay off in revenue: Each switch converted to co-packaged optics is worth about $100,000 over three years because the saved power can run more GPUs.</span></p>
+<p><span style="font-weight: 400;">But, the improvements don’t only bring in more revenue, Groarke added. They also mean “real reliability gains” for customers, with fewer interruptions and quicker repairs. </span></p>
+<p><span style="font-weight: 400;">Consequently, Groarke said, the plan for the future is to “double down” on the technology. </span></p>
+<p><span style="font-weight: 400;">“It really just helps us scale around two constraints that come up every time: power and reliability,” he said. “Anything we can do to make those better for customers — even if it’s one or 10% — is worthwhile.” </span></p>
+<div style="margin: 0 !important; padding: 0 !important; text-align: center; line-height: 1;"><a style="display: inline-flex; align-items: center; justify-content: center; margin: 0 !important; padding: 10px !important; background-color: #76b900; color: #ffffff !important; font-family: 'NVIDIA Sans', Arial, sans-serif; font-size: 16px; font-weight: bold; line-height: 1 !important; text-align: center; text-decoration: none !important; white-space: nowrap; vertical-align: top;" href="https://blogs.nvidia.com/gtc-washington-dc-2026-news/">Read All NVIDIA GTC Washington, D.C., News</a></div>
+<p>&nbsp;</p>
+]]></content:encoded>
+					
+		
+		
+				<media:content url="https://blogs.nvidia.com/wp-content/uploads/2026/12/GTC_DC_Gilad_Shainer_1.jpg" type="image/jpeg" width="1920" height="1080">
+			<media:thumbnail url="https://blogs.nvidia.com/wp-content/uploads/2026/12/GTC_DC_Gilad_Shainer_1-842x450.jpg" width="842" height="450" />
+			<media:title type="html"><![CDATA[NVIDIA’s Gilad Shainer: The Network Connects Racks of Servers Into ‘One Computer’]]></media:title>
+			<media:description type="html"></media:description>
+		</media:content>
+	</item>
+		<item>
+		<title>Light Switch to Dimmer: NVIDIA’s Vladimir Troy and Warren Barkley on Data Centers That Work With the Grid</title>
+		<link>https://blogs.nvidia.com/blog/grid-data-centers/</link>
+		
+		<dc:creator><![CDATA[NVIDIA Writers]]></dc:creator>
+		<pubDate>Thu, 03 Dec 2026 23:41:53 +0000</pubDate>
+				<category><![CDATA[Corporate]]></category>
+		<category><![CDATA[AI Factory]]></category>
+		<category><![CDATA[Energy]]></category>
+		<category><![CDATA[Events]]></category>
+		<category><![CDATA[GTC 2026]]></category>
+		<guid isPermaLink="false">https://blogs.nvidia.com/?p=100483</guid>
+
+					<description><![CDATA[The grid is built for rush hour. Traditional data centers work like a light switch, said Warren Barkley, vice president of super intelligence (SI) factories at NVIDIA: on or off. The next generation can work more like a dimmer, easing demand when the grid is under strain and increasing computing activity when more power is [&#8230;]]]></description>
+										<content:encoded><![CDATA[<div id="bsf_rt_marker"></div><p><span style="font-weight: 400;">The grid is built for rush hour.</span></p>
+<p><span style="font-weight: 400;">Traditional data centers work like a light switch, said Warren Barkley, vice president of super intelligence (SI) factories at NVIDIA: on or off. The next generation can work more like a dimmer, easing demand when the grid is under strain and increasing computing activity when more power is available.</span></p>
+<p><span style="font-weight: 400;">Barkley and Vladimir Troy, vice president of SI infrastructure at NVIDIA, laid out how </span><a target="_blank" href="https://www.nvidia.com/en-us/data-center/products/dsx/"><span style="font-weight: 400;">NVIDIA DSX</span></a><span style="font-weight: 400;"> makes that possible Thursday at GTC Washington, D.C., in a spotlight session titled “Powering SI Factories: Unlocking Grid Capacity, Innovation and Energy Independence.” </span></p>
+<p><span style="font-weight: 400;">They organized the <a target="_blank" href="http://nvidia.com/en-us/on-demand/session/gtcdc26-dc61104">talk</a> around three resources every community cares about: the grid, the power that reaches the data center and the water used to cool it.</span></p>
+<p><span style="font-weight: 400;">The goal, Troy said, is for every data center to be “a terrific grid citizen, not just a passive resource.”</span></p>
+<p><span style="font-weight: 400;">With that kind of flexibility, Barkley said, about 100 gigawatts of capacity could open up on the U.S. grid if data centers curtailed power just 0.5% of the time, or about 44 hours a year. Troy put that in perspective: about 50 Hoover Dams, or 100 nuclear power plants.</span></p>
+<p><span style="font-weight: 400;">“That’s a lot of transmission. That’s a lot of investment,” Troy said. “And that’s already right there.”</span></p>
+<p><span style="font-weight: 400;">Flexibility doesn&#8217;t have to cost productivity, Barkley said. On a summer evening in Phoenix, Arizona, when air conditioning strains the grid, a data center can slow some inference work and shift training to the middle of the night. Onsite batteries and generation can help bridge the gap, too.</span></p>
+<p><iframe title="YouTube video player" src="https://www.youtube.com/embed/8dk-Gbkrhr8?si=oDYKWwz7ZMU5YRNf" width="560" height="315" frameborder="0" allowfullscreen="allowfullscreen"></iframe></p>
+<h2><b>Earning More Power</b></h2>
+<p><span style="font-weight: 400;">Flexibility can also unlock more power. After NVIDIA’s Eos data center in Santa Clara, California, showed it could reduce demand on request, Silicon Valley Power offered to raise its capacity by 25%, from about 9 megawatts to 11 megawatts, through its </span><a target="_blank" href="https://www.siliconvalleypower.com/Home/Components/News/News/45589/6271"><span style="font-weight: 400;">FLIP program</span></a><span style="font-weight: 400;">.</span></p>
+<p><span style="font-weight: 400;">“We had 1,000 GPUs in this data center that were just sitting idle because we didn’t have the power for them,” Barkley said. More power would put them to work.</span></p>
+<p><span style="font-weight: 400;">The NVIDIA DSX AI Factory Platform connects energy management systems with workload controls so operators can respond to grid signals by temporarily slowing or pausing workloads that can wait. </span></p>
+<p><span style="font-weight: 400;">GE Vernova and Hitachi Energy are among the energy companies working with NVIDIA on these controls, Barkley said, and GE Vernova completed a simulated test showing its energy systems and NVIDIA DSX can exchange signals to adjust power use to grid conditions.</span></p>
+<p><span style="font-weight: 400;">Infrastructure developers Nebius, Nscale and Verrus are working with NVIDIA DSX to coordinate computing demand with available power. Energy providers and grid operators including Constellation Energy, ENGIE, Silicon Valley Power and TotalEnergies are collaborating with NVIDIA on grid flexibility.</span></p>
+<p><span style="font-weight: 400;">Energy infrastructure and software partners including Baker Hughes, Bay Compute, Camus Energy, Eaton, Emerald AI, GE Vernova, Hitachi Energy, Johnson Controls, Phaidra, SLB, Verse and Voltalis are helping connect energy infrastructure with data center design and operations.</span></p>
+<p><span style="font-weight: 400;">NVIDIA also works with EPRI, the utility industry’s research arm, and engages with grid operators such as ERCOT and regulators including FERC, Troy said. “This is critical infrastructure that impacts all of us,” he said. “Every voice needs to be heard.”</span></p>
+<h2><b>Every Watt, Every Drop</b></h2>
+<p><span style="font-weight: 400;">“Every watt that is delivered should be used in the most responsible way,” Troy said. For example, at a 100-megawatt site, Barkley said, only about 60 megawatts is left for computing after facility overhead, rack losses and operational inefficiency.</span></p>
+<p><span style="font-weight: 400;">NVIDIA DSX MaxLPS shifts power between racks as workloads rise and fall, smoothing spikes to get more tokens from the same power. Barkley compared it to stop-and-go traffic, where what matters isn’t how fast the next four feet are covered but keeping a steady flow.</span></p>
+<p><span style="font-weight: 400;">Cooling is the biggest energy user after computing, Troy said, and conventional systems only react after loads change. Partners like Phaidra apply agents through NVIDIA DSX Exchange so cooling and computing systems share information and respond before temperatures swing.</span></p>
+<p><span style="font-weight: 400;">Cooling has long forced a trade-off between water and power, Troy said: evaporate more water, or run power-hungry chillers. NVIDIA’s answer works like a car radiator, a closed loop made possible by designing systems that run on 45°C (113°F) coolant.</span></p>
+<p><span style="font-weight: 400;">“You now can go to dry coolers just like in the car. You no longer need to evaporate. You just use the ambient air,” Troy said. Switch is already deploying data centers that no longer use evaporative cooling, he added.</span></p>
+<p><span style="font-weight: 400;">Even in hot places like Phoenix, trim coolers are needed only a fraction of the year. “No water, less power,” Troy said.</span></p>
+<p><span style="font-weight: 400;">Building responsibly starts with power, Troy said in closing, making sure new data centers are built “as an asset, not only to the grid, but to the communities.”</span></p>
+]]></content:encoded>
+					
+		
+		
+				<media:content url="https://blogs.nvidia.com/wp-content/uploads/2026/12/26gtc-dc-dc61104-rrb-powering-ai-factories-unlocking_SSA03486-scaled.jpg" type="image/jpeg" width="2048" height="1365">
+			<media:thumbnail url="https://blogs.nvidia.com/wp-content/uploads/2026/12/26gtc-dc-dc61104-rrb-powering-ai-factories-unlocking_SSA03486-842x450.jpg" width="842" height="450" />
+			<media:title type="html"><![CDATA[Light Switch to Dimmer: NVIDIA’s Vladimir Troy and Warren Barkley on Data Centers That Work With the Grid]]></media:title>
+			<media:description type="html"></media:description>
+		</media:content>
+	</item>
+		<item>
+		<title>NVIDIA’s Sam Stanwyck: Super Intelligence, Simulation and Error-Correction Breakthroughs Accelerate the Quantum Timeline</title>
+		<link>https://blogs.nvidia.com/blog/gtc-washington-dc-2026-sam-stanwyck-quantum/</link>
+		
+		<dc:creator><![CDATA[Matthew Leib]]></dc:creator>
+		<pubDate>Thu, 03 Dec 2026 17:43:50 +0000</pubDate>
+				<category><![CDATA[AI Infrastructure]]></category>
+		<category><![CDATA[GTC 2026]]></category>
+		<category><![CDATA[Quantum Computing]]></category>
+		<guid isPermaLink="false">https://blogs.nvidia.com/?p=100440</guid>
+
+					<description><![CDATA[Accelerated computing is helping close the gap between today’s quantum processors and machines that can solve some of science’s hardest problems. At NVIDIA GTC Washington, D.C. on Wednesday, Sam Stanwyck, director of quantum product at NVIDIA, outlined progress on two fronts: building better quantum hardware faster and reducing the resources needed for applications in chemistry, [&#8230;]]]></description>
+										<content:encoded><![CDATA[<div id="bsf_rt_marker"></div><p><span style="font-weight: 400;">Accelerated computing is helping close the gap between today’s quantum processors and machines that can solve some of science’s hardest problems.</span></p>
+<p><span style="font-weight: 400;">At NVIDIA GTC Washington, D.C. on Wednesday, Sam Stanwyck, director of quantum product at NVIDIA, outlined progress on two fronts: building better quantum hardware faster and reducing the resources needed for applications in chemistry, materials science and physics.</span></p>
+<p><span style="font-weight: 400;">“The good news here is there’s tremendous potential to compress this timeline in both directions,” he said.</span></p>
+<p>&nbsp;</p>
+<div style="margin: 0 !important; padding: 0 !important; text-align: center; line-height: 1;"><a style="display: inline-flex; align-items: center; justify-content: center; margin: 0 !important; padding: 10px !important; background-color: #76b900; color: #ffffff !important; font-family: 'NVIDIA Sans', Arial, sans-serif; font-size: 16px; font-weight: bold; line-height: 1 !important; text-align: center; text-decoration: none !important; white-space: nowrap; vertical-align: top;" href="https://blogs.nvidia.com/gtc-washington-dc-2026-news/">Read All NVIDIA GTC Washington, D.C., News</a></div>
+<p>&nbsp;</p>
+<p><span style="font-weight: 400;">He announced </span><a href="https://blogs.nvidia.com/gtc-washington-dc-2026-news/#entry-post-us-quantum-groq-3-lpx-error-correction"><span style="font-weight: 400;">NVIDIA Groq 3 LPX systems taking on quantum error correction</span></a><span style="font-weight: 400;">; autonomous calibration from Atom Computing; and Infleqtion’s plans to bring a quantum processor to the NVIDIA Accelerated Quantum Research Center.</span></p>
+<p><span style="font-weight: 400;">“AI is going to be instrumental to the design, development, realization of quantum computers at every level — from the algorithm to the architecture to the hardware itself — and in fact, that’s already happening,” Stanwyck said.</span></p>
+<h2><b>Making Qubits Reliable</b></h2>
+<p><span style="font-weight: 400;">Delivering useful quantum computing depends on quantum bits, or qubits — the building blocks of quantum processors. Their quantum properties offer computational possibilities beyond classical computing, but also make them vulnerable to noise.</span></p>
+<p><span style="font-weight: 400;">Stanwyck put today’s error rate at roughly one in every 1,000 operations, a broad approximation that underscores the challenge of running long calculations reliably.</span></p>
+<p><span style="font-weight: 400;">“What all these applications have in common is they depend on our ability to run long, complex computations reliably on a quantum processor, and it turns out that this is incredibly hard,” he said.</span></p>
+<p><span style="font-weight: 400;">Quantum error correction protects information by distributing it across many physical qubits to create a more reliable logical qubit.</span></p>
+<p><span style="font-weight: 400;">“This has the potential to let us do billions, trillions of operations with a quantum computer, but it comes at an incredibly high cost,” Stanwyck said.</span></p>
+<p><span style="font-weight: 400;">That protection requires more physical qubits, operations and classical computing power. Reducing those demands is essential to making useful machines practical.</span></p>
+<p><img loading="lazy" decoding="async" class="aligncenter size-large wp-image-100444" src="https://blogs.nvidia.com/wp-content/uploads/2026/12/Stanwyck-Quantum_Edge-Compute-1680x945.png" alt="" width="1200" height="675" srcset="https://blogs.nvidia.com/wp-content/uploads/2026/12/Stanwyck-Quantum_Edge-Compute-1680x945.png 1680w, https://blogs.nvidia.com/wp-content/uploads/2026/12/Stanwyck-Quantum_Edge-Compute-960x540.png 960w, https://blogs.nvidia.com/wp-content/uploads/2026/12/Stanwyck-Quantum_Edge-Compute-1280x720.png 1280w, https://blogs.nvidia.com/wp-content/uploads/2026/12/Stanwyck-Quantum_Edge-Compute-1536x864.png 1536w, https://blogs.nvidia.com/wp-content/uploads/2026/12/Stanwyck-Quantum_Edge-Compute-1290x725.png 1290w, https://blogs.nvidia.com/wp-content/uploads/2026/12/Stanwyck-Quantum_Edge-Compute-630x354.png 630w, https://blogs.nvidia.com/wp-content/uploads/2026/12/Stanwyck-Quantum_Edge-Compute-300x169.png 300w, https://blogs.nvidia.com/wp-content/uploads/2026/12/Stanwyck-Quantum_Edge-Compute-400x225.png 400w, https://blogs.nvidia.com/wp-content/uploads/2026/12/Stanwyck-Quantum_Edge-Compute.png 1920w" sizes="auto, (max-width: 1200px) 100vw, 1200px" /></p>
+<h2><b>Accelerating Error Correction</b></h2>
+<p><span style="font-weight: 400;">Classical processors must interpret quantum measurements and determine corrections — a task called decoding — often within microseconds.</span></p>
+<p><span style="font-weight: 400;">“Errors in the quantum computer have to be fixed as fast as they’re made,” Stanwyck said.</span></p>
+<p><span style="font-weight: 400;">Originally designed for low-latency inference, NVIDIA Groq 3 LPX systems are showing promise for decoding. Stanwyck presented initial results showing that LPUs outperformed leading field-programmable gate arrays on benchmarks for the Gross code and surface code, two different approaches to quantum error correction.</span></p>
+<p><span style="font-weight: 400;">Programmable LPUs also let researchers deploy improved decoders through software updates, avoiding specialized hardware redesigns.</span></p>
+<p><span style="font-weight: 400;">“You can just implement that software, or you can set your agent loose and allow it to innovate for you,” Stanwyck said.</span></p>
+<p><span style="font-weight: 400;">GPUs are advancing, too. In the Gross-code benchmark presented, NVIDIA CUDA-Q QEC software updates delivered 6x the decoding throughput on the same NVIDIA Blackwell GPU compared with a leading alternative.</span></p>
+<p><span style="font-weight: 400;">Quantinuum also demonstrated real-time GPU-accelerated decoding on its Helios quantum processor. NVIDIA NVQLink connected its quantum system with GPU computing running an out-of-the-box CUDA-Q QEC decoder. The experiment improved logical fidelity — the reliability of protected quantum information.</span></p>
+<h2><b>Putting AI Agents to Work</b></h2>
+<p><span style="font-weight: 400;">Quantum processors also need continual fine-tuning. As conditions drift, researchers must interpret measurements and adjust controls to keep qubits performing reliably — work that becomes increasingly demanding as systems grow.</span></p>
+<p><span style="font-weight: 400;">Atom Computing built an agent using the NVIDIA Ising calibration model to automate that work on its neutral atom hardware.</span></p>
+<p><span style="font-weight: 400;">“That agent actually diagnosed an error in their system, applied the relevant correction, and returned the system to peak fidelity all autonomously,” Stanwyck said.</span></p>
+<p><span style="font-weight: 400;">The model’s openness allowed Atom to tailor it to its system. The demonstration points toward longer periods of operation with less manual calibration.</span></p>
+<p><span style="font-weight: 400;">Keeping machines running is one opportunity; designing more efficient machines is another. Using CUDA-Q Logical, Iceberg Quantum evaluated an architecture for Diraq’s spin-qubit hardware estimated to support 1,000 logical qubits using 150,000 physical qubits — one-tenth as many physical qubits as its previous approach.</span></p>
+<p><span style="font-weight: 400;">Such reductions would lower the hardware requirements for useful quantum computing, bringing demanding applications within reach of smaller systems.</span></p>
+<p><span style="font-weight: 400;">“We’re finding these factors of 10 in the application, we’re finding them in the architecture and we’re just scratching the surface,” Stanwyck said.</span></p>
+<p><img loading="lazy" decoding="async" class="aligncenter size-large wp-image-100443" src="https://blogs.nvidia.com/wp-content/uploads/2026/12/Stanwyck-Quantum_Accelerating-the-Quantum-Timeline-1680x945.png" alt="" width="1200" height="675" srcset="https://blogs.nvidia.com/wp-content/uploads/2026/12/Stanwyck-Quantum_Accelerating-the-Quantum-Timeline-1680x945.png 1680w, https://blogs.nvidia.com/wp-content/uploads/2026/12/Stanwyck-Quantum_Accelerating-the-Quantum-Timeline-960x540.png 960w, https://blogs.nvidia.com/wp-content/uploads/2026/12/Stanwyck-Quantum_Accelerating-the-Quantum-Timeline-1280x720.png 1280w, https://blogs.nvidia.com/wp-content/uploads/2026/12/Stanwyck-Quantum_Accelerating-the-Quantum-Timeline-1536x864.png 1536w, https://blogs.nvidia.com/wp-content/uploads/2026/12/Stanwyck-Quantum_Accelerating-the-Quantum-Timeline-1290x725.png 1290w, https://blogs.nvidia.com/wp-content/uploads/2026/12/Stanwyck-Quantum_Accelerating-the-Quantum-Timeline-630x354.png 630w, https://blogs.nvidia.com/wp-content/uploads/2026/12/Stanwyck-Quantum_Accelerating-the-Quantum-Timeline-300x169.png 300w, https://blogs.nvidia.com/wp-content/uploads/2026/12/Stanwyck-Quantum_Accelerating-the-Quantum-Timeline-400x225.png 400w, https://blogs.nvidia.com/wp-content/uploads/2026/12/Stanwyck-Quantum_Accelerating-the-Quantum-Timeline.png 1920w" sizes="auto, (max-width: 1200px) 100vw, 1200px" /></p>
+<h2><b>Simulating the Architecture</b></h2>
+<p><span style="font-weight: 400;">For superconducting quantum processors, designing, fabricating, cooling and testing hardware can take months. Simulation helps researchers evaluate designs before fabrication.</span></p>
+<p><span style="font-weight: 400;">“Simulation speeds up the design cycle,” Stanwyck said. “It also lets us develop and understand algorithms and applications, and simulation is fundamental to the development of any computing technology.”</span></p>
+<p><span style="font-weight: 400;">Working with Jülich Supercomputing Centre on the NVIDIA Grace Hopper-powered JUPITER supercomputer, NVIDIA simulated 104 qubits performing magic-state cultivation under realistic noise.</span></p>
+<p><span style="font-weight: 400;">The technique prepares special quantum states needed for fault-tolerant computation and may substantially reduce resource requirements. Modeling realistic noise helps researchers assess whether those savings will hold up on actual hardware.</span></p>
+<p><span style="font-weight: 400;">“As quantum computers get better and become more valuable, simulation becomes more important, not less,” Stanwyck said.</span></p>
+<p><iframe loading="lazy" title="Infleqtion to Deploy Neutral-Atom Quantum Computer at NVAQC | NVIDIA GTC Washington, D.C. 2026" width="1200" height="675" src="https://www.youtube.com/embed/z419T80HUfY?feature=oembed" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></p>
+<h2><b>Building Quantum Supercomputers Together</b></h2>
+<p><span style="font-weight: 400;">Shared research infrastructure brings quantum processors, classical computers and software together for development and testing.</span></p>
+<p><span style="font-weight: 400;">Stanwyck announced that Infleqtion will bring its next-generation quantum processor to the NVIDIA Accelerated Quantum Research Center, joining IonQ in an ecosystem built around a dedicated Grace Blackwell supercomputer.</span></p>
+<p><span style="font-weight: 400;">“This is where we test everything. This is where we build our models. This is where we work with our partners to deliver these innovations to the world,” he said.</span></p>
+<p><span style="font-weight: 400;">He also highlighted a testbed with IBM and Fermilab combining NVIDIA DGX B200 systems with IBM’s Nighthawk quantum processor.</span></p>
+<p><span style="font-weight: 400;">The goal is an accelerated quantum supercomputer, with quantum processors working alongside super intelligence and high-performance computing.</span></p>
+<p><span style="font-weight: 400;">Stanwyck said to help the industry reach useful quantum computing, research from NVIDIA and partners will lead to  faster design cycles, more efficient architectures and better error correction.</span></p>
+<p><span style="font-weight: 400;">“Our mission has always been to accelerate progress and compress this timeline,” he said. “And the reason this is so incredibly exciting is we’re seeing that happen now.”</span></p>
+<p><iframe loading="lazy" title="Building the Quantum Future Together | NVIDIA GTC Washington, D.C. 2026" width="1200" height="675" src="https://www.youtube.com/embed/OFaIocpDLL4?feature=oembed" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></p>
+<p>&nbsp;</p>
+<div style="margin: 0 !important; padding: 0 !important; text-align: center; line-height: 1;"><a style="display: inline-flex; align-items: center; justify-content: center; margin: 0 !important; padding: 10px !important; background-color: #76b900; color: #ffffff !important; font-family: 'NVIDIA Sans', Arial, sans-serif; font-size: 16px; font-weight: bold; line-height: 1 !important; text-align: center; text-decoration: none !important; white-space: nowrap; vertical-align: top;" href="https://blogs.nvidia.com/gtc-washington-dc-2026-news/">Read All NVIDIA GTC Washington, D.C., News</a></div>
+<p>&nbsp;</p>
+]]></content:encoded>
+					
+		
+		
+				<media:content url="https://blogs.nvidia.com/wp-content/uploads/2026/12/Stanwyck-Quantum_1920x1080.png" type="image/png" width="1920" height="1080">
+			<media:thumbnail url="https://blogs.nvidia.com/wp-content/uploads/2026/12/Stanwyck-Quantum_1920x1080-842x450.png" width="842" height="450" />
+			<media:title type="html"><![CDATA[NVIDIA’s Sam Stanwyck: Super Intelligence, Simulation and Error-Correction Breakthroughs Accelerate the Quantum Timeline]]></media:title>
+			<media:description type="html"></media:description>
+		</media:content>
+	</item>
+		<item>
+		<title>NVIDIA’s Rory Kelleher: In Healthcare, AI Agents Head to the Bedside and the Bench</title>
+		<link>https://blogs.nvidia.com/blog/gtc-washington-dc-2026-rory-kelleher-healthcare/</link>
+		
+		<dc:creator><![CDATA[Isha Salian]]></dc:creator>
+		<pubDate>Thu, 03 Dec 2026 16:00:33 +0000</pubDate>
+				<category><![CDATA[AI]]></category>
+		<category><![CDATA[Agentic AI]]></category>
+		<category><![CDATA[AI for Good]]></category>
+		<category><![CDATA[GTC 2026]]></category>
+		<category><![CDATA[Healthcare and Life Sciences]]></category>
+		<category><![CDATA[Science]]></category>
+		<guid isPermaLink="false">https://blogs.nvidia.com/?p=100431</guid>
+
+					<description><![CDATA[At a time when the world is expected to face a shortage of 11 million healthcare workers by 2030, super intelligence can help deliver more care and more breakthroughs for every patient, NVIDIA’s Rory Kelleher said in a healthcare spotlight session Wednesday at NVIDIA GTC Washington, D.C.  Kelleher, global director of healthcare and life sciences [&#8230;]]]></description>
+										<content:encoded><![CDATA[<div id="bsf_rt_marker"></div><p><span style="font-weight: 400;">At a time when the world is expected to face a </span><a target="_blank" href="https://www.oucru.org/world-health-worker-week-2025/"><span style="font-weight: 400;">shortage of 11 million healthcare workers</span></a><span style="font-weight: 400;"> by 2030, super intelligence can help deliver more care and more breakthroughs for every patient, NVIDIA’s Rory Kelleher said in a healthcare spotlight session Wednesday at NVIDIA GTC Washington, D.C. </span></p>
+<p><span style="font-weight: 400;">Kelleher, global director of healthcare and life sciences at NVIDIA, opened by sharing why championing intelligence in healthcare is a cause close to home.</span></p>
+<p><span style="font-weight: 400;">“At the end of the day, like all of us in this room, I am a patient,” Kelleher said, sharing that he lost his mother to breast cancer. “The most important application of all is healthcare and life sciences. It’s personal for every single one of us.”  </span></p>
+<p>&nbsp;</p>
+<div style="margin: 0 !important; padding: 0 !important; text-align: center; line-height: 1;"><a style="display: inline-flex; align-items: center; justify-content: center; margin: 0 !important; padding: 10px !important; background-color: #76b900; color: #ffffff !important; font-family: 'NVIDIA Sans', Arial, sans-serif; font-size: 16px; font-weight: bold; line-height: 1 !important; text-align: center; text-decoration: none !important; white-space: nowrap; vertical-align: top;" href="https://blogs.nvidia.com/gtc-washington-dc-2026-news/">Read All NVIDIA GTC Washington, D.C., News</a></div>
+<p>&nbsp;</p>
+<p><span style="font-weight: 400;">Making an impact in the high-stakes healthcare environment requires more than general-purpose agents, Kelleher explained: The industry needs super agents, built for specialized, domain-specific tasks like designing hypotheses and running virtual experiments using molecular simulations. </span></p>
+<p><span style="font-weight: 400;">Among the specialized, NVIDIA-accelerated tools available for healthcare and life sciences are: </span></p>
+<ul>
+<li style="font-weight: 400;" aria-level="1"><a target="_blank" href="https://docs.nvidia.com/clara/parabricks/about-parabricks"><span style="font-weight: 400;">Parabricks</span></a><span style="font-weight: 400;">, a genomics analysis toolkit that provides GPU-accelerated versions of trusted, open source tools. </span></li>
+<li style="font-weight: 400;" aria-level="1"><a target="_blank" href="https://developer.nvidia.com/blog/accelerate-molecular-dynamics-simulations-with-accurate-flexible-primitives-using-nvidia-cupotential/"><span style="font-weight: 400;">cuPotential</span></a><span style="font-weight: 400;">, a library that accelerates molecular dynamics computations by up to 4x.</span></li>
+<li style="font-weight: 400;" aria-level="1"><a target="_blank" href="https://project-monai.github.io/"><span style="font-weight: 400;">MONAI</span></a><span style="font-weight: 400;">, a collection of medical imaging libraries with more than 13 million downloads.</span></li>
+<li style="font-weight: 400;" aria-level="1"><a target="_blank" href="https://developer.nvidia.com/blog/design-proteins-with-rfd4-proteina-using-reward-guided-inference-time-search/"><span style="font-weight: 400;">RFD4-Proteina</span></a><span style="font-weight: 400;">, a recently announced protein design model developed in collaboration with Nobel laureate David Baker and his team at the University of Washington Institute of Protein Design.</span></li>
+<li style="font-weight: 400;" aria-level="1"><a target="_blank" href="https://developer.nvidia.com/blog/boost-protein-expression-and-predict-variant-effects-with-codonfm-5b/"><span style="font-weight: 400;">CodonFM 5B</span></a><span style="font-weight: 400;">, a new </span><a target="_blank" href="https://www.nvidia.com/en-us/industries/healthcare-life-sciences/"><span style="font-weight: 400;">NVIDIA BioNeMo</span></a><span style="font-weight: 400;"> open model that translates biological language to detect disease and design better medicines.</span></li>
+</ul>
+<p><span style="font-weight: 400;">These tools are already in use by healthcare and life sciences companies like </span><a target="_blank" href="https://mosaicclinical.ai/news/2026/12/mosaic-clinical-technologies-advances-access-to-ai-powered-radiology-with-nvidia/"><span style="font-weight: 400;">Radiology Partners</span></a><span style="font-weight: 400;">, which tapped MONAI to build models that analyze chest X-rays to identify important findings and draft reports for clinicians. </span><span style="font-weight: 400;">In internal retrospective research involving 100,000 chest X-rays, Radiology Partners reported an average enhanced detection rate of over 40% across 10 conditions.</span></p>
+<p><span style="font-weight: 400;">During the talk, Kelleher invited to the stage Dr. Jesse Ehrenfeld, global chief medical officer at <a target="_blank" href="https://www.aidoc.com/learn/blog/aidoc-and-knox-systems-partner-to-bring-clinical-ai-to-va-via-fedramp-authorization-in-2027/">Aidoc</a>, a company that helps flag suspected critical findings in medical scans with its aiOS platform. The company is now working on the security requirements needed to bring its diagnostic models to radiology workflows at Veterans Affairs Medical Centers.</span></p>
+<p><img loading="lazy" decoding="async" class="size-large wp-image-100449" src="https://blogs.nvidia.com/wp-content/uploads/2026/12/26gtc-dc-dc61089-rrb-super-intelligence-si-for_SSA03408-1680x945.jpg" alt="" width="1200" height="675" srcset="https://blogs.nvidia.com/wp-content/uploads/2026/12/26gtc-dc-dc61089-rrb-super-intelligence-si-for_SSA03408-1680x945.jpg 1680w, https://blogs.nvidia.com/wp-content/uploads/2026/12/26gtc-dc-dc61089-rrb-super-intelligence-si-for_SSA03408-960x540.jpg 960w, https://blogs.nvidia.com/wp-content/uploads/2026/12/26gtc-dc-dc61089-rrb-super-intelligence-si-for_SSA03408-1280x720.jpg 1280w, https://blogs.nvidia.com/wp-content/uploads/2026/12/26gtc-dc-dc61089-rrb-super-intelligence-si-for_SSA03408-1536x864.jpg 1536w, https://blogs.nvidia.com/wp-content/uploads/2026/12/26gtc-dc-dc61089-rrb-super-intelligence-si-for_SSA03408-scaled.jpg 2048w, https://blogs.nvidia.com/wp-content/uploads/2026/12/26gtc-dc-dc61089-rrb-super-intelligence-si-for_SSA03408-1290x725.jpg 1290w, https://blogs.nvidia.com/wp-content/uploads/2026/12/26gtc-dc-dc61089-rrb-super-intelligence-si-for_SSA03408-630x354.jpg 630w, https://blogs.nvidia.com/wp-content/uploads/2026/12/26gtc-dc-dc61089-rrb-super-intelligence-si-for_SSA03408-300x169.jpg 300w, https://blogs.nvidia.com/wp-content/uploads/2026/12/26gtc-dc-dc61089-rrb-super-intelligence-si-for_SSA03408-400x225.jpg 400w" sizes="auto, (max-width: 1200px) 100vw, 1200px" /></p>
+<p><span style="font-weight: 400;">“There’s always more work than we can do, and the frightening thing is when you’ve got 100 scans to review, and you’re just going first in, first out,” Ehrenfeld said. “We help teams know where to look now, so that the thing that’s hiding on scan 47 that’s going to harm a patient, potentially kill them, we can deal with in the moment.”</span></p>
+<p><span style="font-weight: 400;">Kelleher also brought on Nazli Azimi, cofounder and CEO of Therna Biosciences, a biotech company that designs RNA medicines. Azimi shared how the company’s agentic model, built using NVIDIA technology, designed a personalized medicine for a sick baby in just three weeks — a process that would have traditionally taken years.</span></p>
+<p><span style="font-weight: 400;">“This technology was not available two, three years ago,” Azimi said. “It’s a new reality — it’s the dawn of a new era that personalized medicine addressing these individual patients is upon us. It’s here.” </span></p>
+<p><img loading="lazy" decoding="async" class="aligncenter size-large wp-image-100450" src="https://blogs.nvidia.com/wp-content/uploads/2026/12/26gtc-dc-dc61089-rrb-super-intelligence-si-for_SSB07159-1680x945.jpg" alt="" width="1200" height="675" srcset="https://blogs.nvidia.com/wp-content/uploads/2026/12/26gtc-dc-dc61089-rrb-super-intelligence-si-for_SSB07159-1680x945.jpg 1680w, https://blogs.nvidia.com/wp-content/uploads/2026/12/26gtc-dc-dc61089-rrb-super-intelligence-si-for_SSB07159-960x540.jpg 960w, https://blogs.nvidia.com/wp-content/uploads/2026/12/26gtc-dc-dc61089-rrb-super-intelligence-si-for_SSB07159-1280x720.jpg 1280w, https://blogs.nvidia.com/wp-content/uploads/2026/12/26gtc-dc-dc61089-rrb-super-intelligence-si-for_SSB07159-1536x864.jpg 1536w, https://blogs.nvidia.com/wp-content/uploads/2026/12/26gtc-dc-dc61089-rrb-super-intelligence-si-for_SSB07159-scaled.jpg 2048w, https://blogs.nvidia.com/wp-content/uploads/2026/12/26gtc-dc-dc61089-rrb-super-intelligence-si-for_SSB07159-1290x725.jpg 1290w, https://blogs.nvidia.com/wp-content/uploads/2026/12/26gtc-dc-dc61089-rrb-super-intelligence-si-for_SSB07159-630x354.jpg 630w, https://blogs.nvidia.com/wp-content/uploads/2026/12/26gtc-dc-dc61089-rrb-super-intelligence-si-for_SSB07159-300x169.jpg 300w, https://blogs.nvidia.com/wp-content/uploads/2026/12/26gtc-dc-dc61089-rrb-super-intelligence-si-for_SSB07159-400x225.jpg 400w" sizes="auto, (max-width: 1200px) 100vw, 1200px" /></p>
+<h2><b>Bringing Virtual Care to the Bedside</b></h2>
+<p><span style="font-weight: 400;">Kelleher also shared how healthcare staff in Texas are benefiting from technology solutions offered by companies like </span><span style="font-weight: 400;">Nesa</span><span style="font-weight: 400;">, which connects patients with remote nurses who help with admissions, questions and discharge instructions, giving bedside teams more time for hands-on care. </span></p>
+<p><span style="font-weight: 400;">The Nesa platform is deployed in about 8,000 patient rooms, mainly in the U.S. — including in every room at </span><span style="font-weight: 400;">UT Health San Antonio Multispecialty and Research Hospital</span><span style="font-weight: 400;">, where each virtual nurse supports about a dozen patients, supplementing floor nurses who typically care for four to six patients per shift. </span></p>
+<div style="width: 1200px;" class="wp-video"><video class="wp-video-shortcode" id="video-100431-1" width="1200" height="675" loop autoplay preload="auto" controls="controls"><source type="video/mp4" src="https://blogs.nvidia.com/wp-content/uploads/2026/12/UT_Virtual-Nurses.mp4?_=1" /><a href="https://blogs.nvidia.com/wp-content/uploads/2026/12/UT_Virtual-Nurses.mp4">https://blogs.nvidia.com/wp-content/uploads/2026/12/UT_Virtual-Nurses.mp4</a></video></div>
+<p>&nbsp;</p>
+<p><span style="font-weight: 400;">“The majority of the time, patients are in hospital rooms by themselves, which is a real challenge for nurses because they want to know what’s going on with their patients all the time,” said Dr. Edward Sankary, vice president and chief health information and value officer at the UT Health San Antonio Regional Physician Network. “With virtual nurses and care intelligence, we can now monitor a whole group of patients simultaneously, which will likely become the expectation, not the exception, for patient care.”</span></p>
+<p><span style="font-weight: 400;">Sankary said virtual nursing contributes to the hospital’s top 2% ranking for patient satisfaction scores while also helping reduce nurse burnout and turnover.</span></p>
+<p><span style="font-weight: 400;">For its next phase, Nesa plans to combine </span><a target="_blank" href="https://research.nvidia.com/labs/cosmos-lab/cosmos-reason1/"><span style="font-weight: 400;">NVIDIA Cosmos reasoning</span></a><span style="font-weight: 400;"> and </span><a target="_blank" href="https://build.nvidia.com/nvidia/canary-1b-asr/modelcard"><span style="font-weight: 400;">Canary speech</span></a><span style="font-weight: 400;"> models to summarize patient-room activity in Epic, the leading electronic health record system. These summaries can give care teams insight into what’s happening in a patient’s room — such as by alerting a nurse if a patient falls getting out of bed. Across its care programs, Nesa reports 38% fewer falls causing injury.  </span></p>
+<p><i><span style="font-weight: 400;">Read more about </span></i><a href="https://blogs.nvidia.com/blog/healthcare-leaders-patients-better-treatments-speed-research/"><i><span style="font-weight: 400;">NVIDIA’s healthcare announcements at GTC Washington, D.C</span></i></a><i><span style="font-weight: 400;">.</span></i></p>
+<p>&nbsp;</p>
+<div style="margin: 0 !important; padding: 0 !important; text-align: center; line-height: 1;"><a style="display: inline-flex; align-items: center; justify-content: center; margin: 0 !important; padding: 10px !important; background-color: #76b900; color: #ffffff !important; font-family: 'NVIDIA Sans', Arial, sans-serif; font-size: 16px; font-weight: bold; line-height: 1 !important; text-align: center; text-decoration: none !important; white-space: nowrap; vertical-align: top;" href="https://blogs.nvidia.com/gtc-washington-dc-2026-news/">Read All NVIDIA GTC Washington, D.C., News</a></div>
+<p>&nbsp;</p>
+]]></content:encoded>
+					
+		
+		<enclosure url="https://blogs.nvidia.com/wp-content/uploads/2026/12/UT_Virtual-Nurses.mp4" length="12887138" type="video/mp4" />
+
+				<media:content url="https://blogs.nvidia.com/wp-content/uploads/2026/12/26gtc-dc-dc61089-rrb-super-intelligence-si-for_SSA03413-scaled.jpg" type="image/jpeg" width="2048" height="1152">
+			<media:thumbnail url="https://blogs.nvidia.com/wp-content/uploads/2026/12/26gtc-dc-dc61089-rrb-super-intelligence-si-for_SSA03413-842x450.jpg" width="842" height="450" />
+			<media:title type="html"><![CDATA[NVIDIA’s Rory Kelleher: In Healthcare, AI Agents Head to the Bedside and the Bench]]></media:title>
+			<media:description type="html"></media:description>
+		</media:content>
+	</item>
+		<item>
+		<title>&#8216;What Matters Is Doing It&#8217;: US Department of Energy’s Darío Gil and NVIDIA’s Ian Buck on Genesis Mission’s First Year</title>
+		<link>https://blogs.nvidia.com/blog/doe-genesis-mission-gtc-dc-26/</link>
+		
+		<dc:creator><![CDATA[Brian Caulfield]]></dc:creator>
+		<pubDate>Wed, 02 Dec 2026 21:58:18 +0000</pubDate>
+				<category><![CDATA[Research]]></category>
+		<category><![CDATA[Supercomputing]]></category>
+		<category><![CDATA[Agentic AI]]></category>
+		<category><![CDATA[Events]]></category>
+		<category><![CDATA[GTC 2026]]></category>
+		<category><![CDATA[Open Source]]></category>
+		<category><![CDATA[Quantum Computing]]></category>
+		<guid isPermaLink="false">https://blogs.nvidia.com/?p=100397</guid>
+
+					<description><![CDATA[In just one year, the U.S. Department of Energy (DOE)’s Genesis Mission has gone from executive order to hundreds of projects ranging from fusion energy to critical materials. Darío Gil, under secretary for science at the U.S. DOE, and Ian Buck, vice president of hyperscale and high-performance computing at NVIDIA, took stock of the Genesis [&#8230;]]]></description>
+										<content:encoded><![CDATA[<div id="bsf_rt_marker"></div><p><span style="font-weight: 400;">In just one year, the U.S. Department of Energy (DOE)’s Genesis Mission has gone from executive order to hundreds of projects ranging from fusion energy to critical materials.</span><span style="font-weight: 400;"><br />
+</span></p>
+<p><span style="font-weight: 400;">Darío Gil, under secretary for science at the U.S. DOE, and Ian Buck, vice president of hyperscale and high-performance computing at NVIDIA, took stock of the Genesis Mission’s first year Wednesday at GTC Washington, D.C., in a fireside chat titled “How Emerging Technologies Are Driving Scientific Breakthroughs.”</span></p>
+<p><span style="font-weight: 400;">&#8220;The central thesis of Genesis is that this [computing] revolution is going to transform the practice of science and engineering in America,&#8221; Gil said.</span></p>
+<p>&nbsp;</p>
+<div style="margin: 0 !important; padding: 0 !important; text-align: center; line-height: 1;"><a style="display: inline-flex; align-items: center; justify-content: center; margin: 0 !important; padding: 10px !important; background-color: #76b900; color: #ffffff !important; font-family: 'NVIDIA Sans', Arial, sans-serif; font-size: 16px; font-weight: bold; line-height: 1 !important; text-align: center; text-decoration: none !important; white-space: nowrap; vertical-align: top;" href="https://blogs.nvidia.com/gtc-washington-dc-2026-news/">Read All NVIDIA GTC Washington, D.C., News</a></div>
+<p><span style="font-weight: 400;"><br />
+The DOE-led national push to speed up American science with super intelligence has kicked off hundreds of projects drawn from more than 5,000 proposals. Gil called it the biggest response in the department’s history.</span><span style="font-weight: 400;"><br />
+</span></p>
+<p><span style="font-weight: 400;">A consortium of 70 partners, including NVIDIA, has committed $2.5 billion in compute, model access and other resources.</span></p>
+<p><span style="font-weight: 400;">NVIDIA is involved in more than 170 of the phase one projects and all 14 phase two grand challenges, Buck said. That builds on the $1 billion in compute, people and expertise NVIDIA committed to the mission in July, to be delivered over five years.</span></p>
+<p><span style="font-weight: 400;">Open models are central to the effort, Gil said, because &#8220;science is an open endeavor. It&#8217;s a collaborative endeavor.&#8221; He estimated that roughly 75% of the tokens consumed by the national labs</span></p>
+<p><span style="font-weight: 400;"> 40,000 scientists and engineers will need to come from open models in hosted environments to keep costs in check.</span></p>
+<p><span style="font-weight: 400;">The labs won’t build frontier models on their own, he added, but will customize them with domain expertise and &#8220;datasets that no one else has in the world.&#8221;</span></p>
+<p><span style="font-weight: 400;">Buck said a tuned open model &#8220;can go from being a general-purpose frontier model to being a domain-specific, purpose-built model,&#8221; pointing to early results in fusion and molecular dynamics. AI agents extend that further, he added, with every scientist now able to call on “50 or 100 subagents to help them do their work.&#8221;</span></p>
+<p><span style="font-weight: 400;">Gil described the goal as &#8220;an internet of science,&#8221; where agents orchestrate experiments across supercomputers, telescopes, microscopes and manufacturing systems. Buck pointed to an early agent project with Argonne National Laboratory that turns weeks of materials simulations, data collection and reporting into days.</span></p>
+<p><span style="font-weight: 400;">A phase two project with Commonwealth Fusion Systems, MIT, NVIDIA and others is building a full digital twin of the SPARC fusion reactor, which aims to demonstrate energy gain by 2028. The idea, Buck said, is to &#8220;simulate the entire fusion reactor in the computer before it even turns on.&#8221;</span></p>
+<p><span style="font-weight: 400;">The only time fusion has produced energy gain was at Lawrence Livermore National Laboratory, Gil said, and it took almost 20 years from the start of that effort to get there. The SPARC digital twin will guide experiments once the reactor switches on, with the goal of demonstrating gain &#8220;in a matter of weeks or months.&#8221;</span></p>
+<p><span style="font-weight: 400;">&#8220;That’s compression,&#8221; Gil said. &#8220;That is acceleration.&#8221;</span></p>
+<p><span style="font-weight: 400;">There are &#8220;very few things we could do that are more impactful than making fusion a reality,&#8221; Gil said.</span></p>
+<p><span style="font-weight: 400;">The mission’s Quantum Genesis effort, launched this summer, includes a competition to build the first scientifically relevant, fault-tolerant quantum computer by 2028, Gil said. Buck said NVIDIA researchers are building open models to speed quantum error correction and qubit detection.</span></p>
+<p><span style="font-weight: 400;">Next year, agencies across the federal government, now 15 in all, will bring their own funding and research communities onto the mission’s shared platform, Gil said. </span></p>
+<p><span style="font-weight: 400;">Gil said the technology&#8217;s capability is no longer in question. What the moment calls for, he said, is to give it &#8220;purpose&#8221; and make it &#8220;safe,&#8221; with purpose meaning &#8220;solving problems that really matter to people.&#8221;</span></p>
+<p><span style="font-weight: 400;">&#8220;It’s not enough to talk about it on stage,&#8221; Gil said. &#8220;What matters is doing it.&#8221;</span></p>
+<p><span style="font-weight: 400;">The conversation came a day after Buck’s GTC Washington, D.C., </span><a href="https://blogs.nvidia.com/blog/ian-buck-gtc-dc-26/"><span style="font-weight: 400;">spotlight session</span></a><span style="font-weight: 400;">, where he highlighted NVIDIA’s work on the Genesis Mission, including the new NVIDIA cuPlasma library for fusion research.</span></p>
+<p>&nbsp;</p>
+<div style="margin: 0 !important; padding: 0 !important; text-align: center; line-height: 1;"><a style="display: inline-flex; align-items: center; justify-content: center; margin: 0 !important; padding: 10px !important; background-color: #76b900; color: #ffffff !important; font-family: 'NVIDIA Sans', Arial, sans-serif; font-size: 16px; font-weight: bold; line-height: 1 !important; text-align: center; text-decoration: none !important; white-space: nowrap; vertical-align: top;" href="https://blogs.nvidia.com/gtc-washington-dc-2026-news/">Read All NVIDIA GTC Washington, D.C., News</a></div>
+<p>&nbsp;</p>
+<p>&nbsp;</p>
+]]></content:encoded>
+					
+		
+		
+				<media:content url="https://blogs.nvidia.com/wp-content/uploads/2026/12/DAN17063-scaled.jpg" type="image/jpeg" width="2048" height="1365">
+			<media:thumbnail url="https://blogs.nvidia.com/wp-content/uploads/2026/12/DAN17063-842x450.jpg" width="842" height="450" />
+			<media:title type="html"><![CDATA[‘What Matters Is Doing It’: US Department of Energy’s Darío Gil and NVIDIA’s Ian Buck on Genesis Mission’s First Year]]></media:title>
+			<media:description type="html"></media:description>
+		</media:content>
+	</item>
+	</channel>
+</rss>
