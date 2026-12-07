@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import json
+from datetime import UTC, datetime
 
 import httpx
 import pytest
@@ -12,9 +13,12 @@ from veille.notify import (
     Notification,
     NotifierConfigError,
     NtfyNotifier,
+    alert_notification,
     build_notifiers,
+    in_quiet_hours,
 )
 from veille.settings import NotifyConfig, Settings
+from veille.store import PendingAlert
 
 MSG = Notification(
     title="🚨 Nvidia : chute de 6 %",
@@ -123,3 +127,45 @@ def test_alert_notification_format() -> None:
     assert msg.links == alert.links[:3]  # 1 à 3 liens sources
     assert "Importance : 5/5" in msg.body
     assert alert.dedup_key == "instant:event:7"
+
+
+@pytest.mark.parametrize(
+    ("utc_hour", "quiet"),
+    [(21, False), (22, True), (2, True), (5, True), (6, False), (12, False)],
+)
+def test_quiet_hours_span_midnight_in_paris(utc_hour: int, quiet: bool) -> None:
+    # Décembre : Paris = UTC+1. 22 h UTC = 23 h à Paris (début), 6 h UTC = 7 h (fin).
+    now = datetime(2026, 12, 7, utc_hour, tzinfo=UTC)
+    assert in_quiet_hours(now, NotifyConfig()) is quiet
+
+
+def test_quiet_hours_can_be_disabled() -> None:
+    cfg = NotifyConfig(quiet_hours_start=0, quiet_hours_end=0)
+    assert not in_quiet_hours(datetime(2026, 12, 7, 2, tzinfo=UTC), cfg)
+
+
+def _alert(**kw: object) -> PendingAlert:
+    base: dict[str, object] = {
+        "event_id": 1,
+        "company": "openai",
+        "category": "product",
+        "importance": 5,
+        "title": "Nouveau modèle",
+        "summary_fr": "OpenAI annonce un modèle.",
+        "links": ["https://openai.com/a", "https://x.com/b", "https://y.com/c", "https://z.com/d"],
+    }
+    return PendingAlert(**{**base, **kw})  # type: ignore[arg-type]
+
+
+def test_alert_notification_from_llm_event() -> None:
+    msg = alert_notification(_alert())
+    assert msg.title == "OpenAI · Nouveau modèle"
+    assert msg.priority == 5 and "rotating_light" in msg.tags
+    assert msg.click_url == "https://openai.com/a" and len(msg.links) == 3
+    assert msg.body.endswith("Importance : 5/5")
+
+
+def test_alert_notification_marks_rumors() -> None:
+    msg = alert_notification(_alert(importance=4, is_rumor=True))
+    assert msg.body.endswith("Importance : 4/5 · non confirmé (rumeur)")
+    assert "rotating_light" not in msg.tags

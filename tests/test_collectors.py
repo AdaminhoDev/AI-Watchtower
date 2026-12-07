@@ -14,6 +14,7 @@ from tests.conftest import fixture_bytes
 from veille.collectors.base import CollectorConfigError
 from veille.collectors.edgar import EdgarCollector, check_user_agent
 from veille.collectors.github import GithubReleasesCollector
+from veille.collectors.hn import HackerNewsCollector
 from veille.collectors.html_diff import HtmlDiffCollector
 from veille.collectors.prices import PricesCollector
 from veille.collectors.rss import RssCollector
@@ -22,6 +23,8 @@ from veille.settings import (
     EdgarConfig,
     EdgarNameWatch,
     GithubRepoConfig,
+    HackerNewsConfig,
+    HackerNewsQuery,
     HtmlPageConfig,
     PricesConfig,
     RssFeedConfig,
@@ -330,3 +333,48 @@ async def test_prices_failure_on_one_ticker_keeps_the_others(http: Http) -> None
     respx.get("https://finnhub.io/api/v1/quote").mock(side_effect=quote)
     quotes = await PricesCollector(PRICES, http, "k").fetch_quotes()
     assert [q.ticker for q in quotes] == ["ANT"]
+
+
+# --- Hacker News ------------------------------------------------------------------------
+
+
+@respx.mock
+async def test_hn_keeps_stories_above_min_points(http: Http) -> None:
+    _allow_robots("https://hn.algolia.com")
+    route = respx.get("https://hn.algolia.com/api/v1/search_by_date").mock(
+        return_value=httpx.Response(200, content=fixture_bytes("hn_search_nvidia.json"))
+    )
+    cfg = HackerNewsConfig(
+        min_points=100, queries=[HackerNewsQuery(query="nvidia", company="nvidia")]
+    )
+    since = datetime(2026, 12, 1, tzinfo=UTC)
+    items = await HackerNewsCollector(cfg, http).fetch(since)
+
+    params = route.calls.last.request.url.params
+    assert params["query"] == "nvidia" and params["tags"] == "story"
+    assert params["numericFilters"] == f"points>=100,created_at_i>{int(since.timestamp())}"
+    # 6 histoires dans la réponse enregistrée, dont une à 59 points : écartée.
+    assert len(items) == 5
+    top = next(i for i in items if i.meta["points"] == "568")
+    assert top.title == "Nvidia partners with SpaceX to launch datacenters into space"
+    assert top.url.startswith("https://www.nextplatform.com/")  # le lien d'origine, pas HN
+    assert top.meta["discussion"] == "https://news.ycombinator.com/item?id=50730556"
+    assert all(i.source_type == "community" and i.companies == ("nvidia",) for i in items)
+
+
+@respx.mock
+async def test_hn_story_without_link_points_to_discussion(http: Http) -> None:
+    _allow_robots("https://hn.algolia.com")
+    hit = {
+        "objectID": "1",
+        "title": "Ask HN: Anthropic ?",
+        "points": 150,
+        "created_at_i": 1796000000,
+    }
+    respx.get("https://hn.algolia.com/api/v1/search_by_date").mock(
+        return_value=httpx.Response(200, json={"hits": [hit]})
+    )
+    cfg = HackerNewsConfig(queries=[HackerNewsQuery(query="anthropic")])
+    (item,) = await HackerNewsCollector(cfg, http).fetch(LONG_AGO)
+    assert item.url == "https://news.ycombinator.com/item?id=1"
+    assert item.companies == ()  # rattachée par mots-clés à la normalisation

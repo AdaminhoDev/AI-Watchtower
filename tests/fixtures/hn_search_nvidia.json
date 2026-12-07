@@ -1,0 +1,65 @@
+{
+ "hits": [
+  {
+   "created_at": "2026-12-06T20:21:36Z",
+   "created_at_i": 1796588496,
+   "objectID": "50787332",
+   "points": 687,
+   "title": "Lutnick Meddled in Nvidia Probes So Much That His Deputies Went to FBI",
+   "url": "https://newrepublic.com/post/218584/lutnick-intefered-nvidia-probes-deputies-fbi",
+   "num_comments": 378,
+   "author": "cdrnsf"
+  },
+  {
+   "created_at": "2026-12-04T22:12:40Z",
+   "created_at_i": 1796422360,
+   "objectID": "50767641",
+   "points": 216,
+   "title": "Nvidia Delays Quarterly Report Due to Material Weaknesses in Internal Controls",
+   "url": "https://www.wsj.com/finance/regulation/nvidia-delays-quarterly-report-due-to-material-weaknesses-in-internal-controls-4543b645",
+   "num_comments": 188,
+   "author": "recsv-heredoc"
+  },
+  {
+   "created_at": "2026-12-03T23:44:49Z",
+   "created_at_i": 1796341489,
+   "objectID": "50754174",
+   "points": 59,
+   "title": "Nvidia CEO faces ridicule and rebuke from both parties over affair scandal",
+   "url": "https://www.reuters.com/world/china/us-senators-grill-nvidia-ceo-jensen-huang-over-china-first-public-hearing-2026-12-03/",
+   "num_comments": 1,
+   "author": "JumpCrisscross"
+  },
+  {
+   "created_at": "2026-12-03T23:09:47Z",
+   "created_at_i": 1796339387,
+   "objectID": "50753804",
+   "points": 311,
+   "title": "Jensen Huang’s defiant approach during appearance before Senate committee",
+   "url": "https://www.politico.com/news/2026/12/03/jensen-huang-senate-testimony-01192031",
+   "num_comments": 985,
+   "author": "JumpCrisscross"
+  },
+  {
+   "created_at": "2026-12-02T16:47:26Z",
+   "created_at_i": 1796230046,
+   "objectID": "50731700",
+   "points": 157,
+   "title": "Lawmakers describe 'willful blindness' by Nvidia's Huang about national security",
+   "url": "https://www.npr.org/2026/12/01/nx-s1-6059384/congress-nvidia-jensen-huang-hearings",
+   "num_comments": 132,
+   "author": "blinding-streak"
+  },
+  {
+   "created_at": "2026-12-02T15:41:51Z",
+   "created_at_i": 1796226111,
+   "objectID": "50730556",
+   "points": 568,
+   "title": "Nvidia partners with SpaceX to launch datacenters into space",
+   "url": "https://www.nextplatform.com/compute/2026/12/02/nvidia-partners-with-spacex-to-launch-datacenters-into-space/5313880",
+   "num_comments": 1765,
+   "author": "jonbaer"
+  }
+ ],
+ "nbHits": 829
+}

@@ -10,10 +10,12 @@ from datetime import UTC, datetime
 import httpx
 import typer
 
-from veille import db, pipeline
+from veille import db, digest, pipeline
+from veille.embeddings import FastEmbedder
+from veille.llm import LLM, LLMNotConfiguredError, build_llm
 from veille.log import configure_logging, get_logger
-from veille.notify import Notification, NotifierConfigError, build_notifiers
-from veille.settings import get_settings
+from veille.notify import Notification, Notifier, NotifierConfigError, build_notifiers
+from veille.settings import Settings, get_settings
 
 app = typer.Typer(help="Agent de veille : Nvidia, Anthropic, OpenAI.", no_args_is_help=True)
 db_app = typer.Typer(help="Gestion de la base de données.", no_args_is_help=True)
@@ -60,24 +62,86 @@ def run(
         "--dry-run",
         help="N'envoie rien : affiche les alertes dans la console (la collecte est enregistrée).",
     ),
+    bootstrap: bool | None = typer.Option(
+        None,
+        "--bootstrap/--no-bootstrap",
+        help=(
+            "Amorçage : enregistre et regroupe sans trier ni notifier. Par défaut, automatique "
+            "si aucune exécution n'a encore abouti sur cette base."
+        ),
+    ),
 ) -> None:
-    """Une exécution complète : collecte, règles, alertes."""
+    """Une exécution complète : collecte, règles, regroupement, tri LLM, alertes."""
     settings = get_settings()
-    try:
-        notifiers = build_notifiers(settings, dry_run=dry_run)
-    except NotifierConfigError as exc:
-        log.error("configuration des notifications invalide", error=str(exc))
-        raise typer.Exit(code=2) from exc
+    notifiers = _notifiers_or_exit(settings, dry_run)
+    llm = _llm_or_none(settings)
+    embedder = FastEmbedder(settings.dedup.model, settings.dedup.cache_dir)
 
     async def _run() -> None:
         timeout = httpx.Timeout(settings.collectors.timeout_s)
         with db.connect(settings.database_url, autocommit=True) as conn:
             async with httpx.AsyncClient(timeout=timeout) as client:
                 await pipeline.run_once(
-                    settings, conn, notifiers, client=client, now=datetime.now(UTC), dry_run=dry_run
+                    settings,
+                    conn,
+                    notifiers,
+                    client=client,
+                    embedder=embedder,
+                    llm=llm,
+                    now=datetime.now(UTC),
+                    dry_run=dry_run,
+                    bootstrap=bootstrap,
                 )
 
     asyncio.run(_run())
+
+
+@app.command("digest")
+def digest_cmd(
+    daily: bool = typer.Option(False, "--daily", help="Résumé quotidien (dernières 24 h)."),
+    weekly: bool = typer.Option(False, "--weekly", help="Résumé hebdomadaire (7 derniers jours)."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Afficher dans la console seulement."),
+) -> None:
+    """Envoie le résumé quotidien ou hebdomadaire (une fois par jour / par semaine)."""
+    if daily == weekly:
+        log.error("choisir exactement une option : --daily ou --weekly")
+        raise typer.Exit(code=2)
+    settings = get_settings()
+    notifiers = _notifiers_or_exit(settings, dry_run)
+    llm = _llm_or_none(settings)
+
+    async def _run() -> digest.DigestResult:
+        with db.connect(settings.database_url, autocommit=True) as conn:
+            return await digest.run_digest(
+                "daily" if daily else "weekly",
+                conn,
+                settings,
+                notifiers,
+                llm,
+                now=datetime.now(UTC),
+                dry_run=dry_run,
+            )
+
+    result = asyncio.run(_run())
+    log.info(
+        "résumé", kind=result.kind, events=result.events, sent=result.sent, skipped=result.skipped
+    )
+
+
+def _notifiers_or_exit(settings: Settings, dry_run: bool) -> list[Notifier]:
+    try:
+        return build_notifiers(settings, dry_run=dry_run)
+    except NotifierConfigError as exc:
+        log.error("configuration des notifications invalide", error=str(exc))
+        raise typer.Exit(code=2) from exc
+
+
+def _llm_or_none(settings: Settings) -> LLM | None:
+    try:
+        return build_llm(settings)
+    except LLMNotConfiguredError as exc:
+        log.warning("LLM non configuré : pas de tri ni de rédaction", error=str(exc))
+        return None
 
 
 @app.command("test-notify")

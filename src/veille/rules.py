@@ -95,7 +95,7 @@ _MONTHS = [
 ]  # fmt: skip
 
 
-def _fmt_day(day: date) -> str:
+def format_day_fr(day: date) -> str:
     return f"{_DAYS[day.weekday()]} {day.day} {_MONTHS[day.month - 1]}"
 
 
@@ -153,7 +153,7 @@ def price_rule(
     name = COMPANY_NAMES[quote.company]
     if closing:
         title = f"{quote.ticker} a clôturé {trend} de {size}"
-        moment = f"clôture du {_fmt_day(session)} à {_fmt_pct(change)}"
+        moment = f"clôture du {format_day_fr(session)} à {_fmt_pct(change)}"
     else:
         title = f"{quote.ticker} {trend} de {size}"
         moment = _fmt_pct(change)

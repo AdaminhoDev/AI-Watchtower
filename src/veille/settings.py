@@ -114,6 +114,18 @@ class PricesConfig(_Section):
     quote_url: str = "https://finance.yahoo.com/quote/{ticker}"  # lien joint à l'alerte
 
 
+class HackerNewsQuery(_Section):
+    query: str
+    company: Company | None = None  # None : entreprise déduite des mots-clés
+
+
+class HackerNewsConfig(_Section):
+    """Recherche Hacker News (API Algolia) : histoires récentes avec assez de points."""
+
+    queries: list[HackerNewsQuery] = Field(default_factory=list)
+    min_points: int = Field(default=100, ge=0)
+
+
 class CollectorsConfig(_Section):
     lookback_hours: int = Field(default=48, ge=1)  # on ignore ce qui est plus ancien
     timeout_s: float = Field(default=20.0, gt=0)
@@ -123,6 +135,7 @@ class CollectorsConfig(_Section):
     github: GithubConfig = Field(default_factory=GithubConfig)
     edgar: EdgarConfig = Field(default_factory=EdgarConfig)
     prices: PricesConfig = Field(default_factory=PricesConfig)
+    hn: HackerNewsConfig = Field(default_factory=HackerNewsConfig)
 
 
 # --- Règles et alertes ----------------------------------------------------------------
@@ -143,7 +156,49 @@ class RulesConfig(_Section):
 
 class AlertsConfig(_Section):
     rule_min_importance: int = Field(default=4, ge=1, le=5)  # alerte immédiate si règle ≥
+    llm_min_importance: int = Field(default=5, ge=1, le=5)  # alerte immédiate si tri LLM ≥
     window_hours: int = Field(default=48, ge=1)  # on n'alerte pas sur un vieil événement
+    max_links: int = Field(default=3, ge=1, le=3)
+
+
+# --- Regroupement en événements, tri LLM, résumés --------------------------------------
+
+
+def _grouped_source_types() -> list[SourceType]:
+    return ["official", "press", "community", "status"]
+
+
+def _official_source_types() -> list[SourceType]:
+    return ["official", "filing"]
+
+
+class DedupConfig(_Section):
+    model: str = "BAAI/bge-small-en-v1.5"  # 384 dimensions, comme la colonne vector(384)
+    cache_dir: str = ".fastembed_cache"
+    threshold: float = Field(default=0.85, gt=0, le=1)  # similarité cosinus pour fusionner
+    window_hours: int = Field(default=48, ge=1)  # on cherche parmi les événements récents
+    embed_chars: int = Field(default=500, ge=50)  # titre + début du texte
+    # Types de source regroupés en événements puis triés par le LLM. Les dépôts SEC et les
+    # releases ne passent que par les règles : sinon chaque formulaire 4 coûterait un appel.
+    source_types: list[SourceType] = Field(default_factory=_grouped_source_types)
+
+
+class TriageConfig(_Section):
+    rumor_single_source_cap: int = Field(default=3, ge=1, le=5)
+    official_bonus_types: list[SourceType] = Field(default_factory=_official_source_types)
+    many_sources_count: int = Field(default=5, ge=2)  # source_count ≥ N en 24 h : +1
+    many_sources_hours: int = Field(default=24, ge=1)
+    articles_per_event: int = Field(default=3, ge=1)  # articles montrés au LLM
+    min_interval_s: float = Field(default=2.1, ge=0)  # ~28 appels/min : sous la limite de Groq
+    timeout_s: float = Field(default=60.0, gt=0)
+
+
+class DigestConfig(_Section):
+    daily_min_importance: int = Field(default=3, ge=1, le=5)
+    daily_max_importance: int = Field(default=4, ge=1, le=5)
+    daily_max_items: int = Field(default=10, ge=1)  # doit tenir sur un écran de téléphone
+    weekly_top: int = Field(default=10, ge=1)
+    weekly_trends: int = Field(default=3, ge=1)
 
 
 class Settings(BaseSettings):
@@ -162,6 +217,12 @@ class Settings(BaseSettings):
     http_user_agent: str = "ai-watchtower/0.1"
     finnhub_api_key: SecretStr | None = None
     github_token: SecretStr | None = None  # optionnel : relève la limite de l'API GitHub
+    # LLM : n'importe quel endpoint compatible OpenAI (Groq, OpenRouter, Gemini, Ollama…)
+    llm_base_url: str | None = None
+    llm_api_key: SecretStr | None = None
+    llm_model_triage: str | None = None
+    llm_model_summary: str | None = None
+    max_llm_calls_per_run: int = Field(default=30, ge=0)
 
     # --- Sections de config.toml ---
     notify: NotifyConfig = Field(default_factory=NotifyConfig)
@@ -170,6 +231,9 @@ class Settings(BaseSettings):
     collectors: CollectorsConfig = Field(default_factory=CollectorsConfig)
     rules: RulesConfig = Field(default_factory=RulesConfig)
     alerts: AlertsConfig = Field(default_factory=AlertsConfig)
+    dedup: DedupConfig = Field(default_factory=DedupConfig)
+    triage: TriageConfig = Field(default_factory=TriageConfig)
+    digest: DigestConfig = Field(default_factory=DigestConfig)
 
     @classmethod
     def settings_customise_sources(

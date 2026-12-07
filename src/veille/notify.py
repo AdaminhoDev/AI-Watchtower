@@ -8,7 +8,9 @@ Discord, e-mail…) revient à écrire une classe de plus et à l'enregistrer da
 from __future__ import annotations
 
 import sys
+from datetime import datetime
 from typing import Protocol, TextIO
+from zoneinfo import ZoneInfo
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
@@ -20,8 +22,11 @@ from tenacity import (
 )
 
 from veille.http import is_retryable
-from veille.settings import Settings
+from veille.log import get_logger
+from veille.settings import NotifyConfig, Settings
 from veille.store import PendingAlert
+
+_log = get_logger("veille.notify")
 
 
 class Notification(BaseModel):
@@ -185,11 +190,44 @@ def alert_notification(alert: PendingAlert) -> Notification:
     if alert.importance >= 5:
         tags.append("rotating_light")
     company = COMPANY_LABELS.get(alert.company, alert.company)
+    footer = f"Importance : {alert.importance}/5"
+    if alert.is_rumor:
+        footer += " · non confirmé (rumeur)"
     return Notification(
         title=f"{company} · {alert.title}",
-        body=f"{alert.summary_fr}\n\nImportance : {alert.importance}/5",
+        body=f"{alert.summary_fr}\n\n{footer}",
         priority=alert.importance,
         tags=tags,
         click_url=alert.links[0] if alert.links else None,
         links=alert.links[:3],
     )
+
+
+def in_quiet_hours(now: datetime, cfg: NotifyConfig) -> bool:
+    """Heures calmes (heure locale de `cfg.timezone`) ; la plage peut passer minuit (23 h → 7 h)."""
+    hour = now.astimezone(ZoneInfo(cfg.timezone)).hour
+    start, end = cfg.quiet_hours_start, cfg.quiet_hours_end
+    if start == end:
+        return False
+    if start < end:
+        return start <= hour < end
+    return hour >= start or hour < end
+
+
+async def send_all(notifiers: list[Notifier], msg: Notification) -> int:
+    """Envoie sur tous les canaux ; un canal en échec n'empêche pas les autres.
+
+    Renvoie le nombre de canaux qui ont accepté.
+    """
+    ok = 0
+    for notifier in notifiers:
+        try:
+            await notifier.send(msg)
+            ok += 1
+        except Exception as exc:
+            _log.error("échec de l'envoi", channel=notifier.name, error=repr(exc))
+    return ok
+
+
+class NotSentError(Exception):
+    """Aucun canal n'a accepté le message : on annule sa réservation en base."""

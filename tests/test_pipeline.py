@@ -6,8 +6,6 @@ Critère de fin de la phase 1 : deux exécutions consécutives n'envoient aucun 
 from __future__ import annotations
 
 import json
-import os
-from collections.abc import Iterator
 from datetime import UTC, datetime
 
 import httpx
@@ -16,7 +14,9 @@ import pytest
 import respx
 
 from tests.conftest import fixture_bytes
-from veille import db, pipeline
+from tests.fakes import FakeChat, FakeEmbedder, triage_json
+from veille import pipeline
+from veille.llm import LLM
 from veille.notify import Notification
 from veille.settings import (
     AlertsConfig,
@@ -53,15 +53,6 @@ class Recorder:
         if self.fail:
             raise RuntimeError("canal en panne")
         self.sent.append(msg)
-
-
-@pytest.fixture
-def conn(db_conn: Conn) -> Iterator[Conn]:
-    """Base vierge et migrée, connexion en autocommit comme en production."""
-    db.migrate(db_conn)
-    db_conn.commit()
-    with db.connect(os.environ["TEST_DATABASE_URL"], autocommit=True) as c:
-        yield c
 
 
 def _settings() -> Settings:
@@ -137,7 +128,15 @@ async def _run(
 ) -> pipeline.RunStats:
     async with httpx.AsyncClient() as client:
         return await pipeline.run_once(
-            _settings(), conn, list(notifiers), client=client, now=NOW, dry_run=dry_run
+            _settings(),
+            conn,
+            list(notifiers),
+            client=client,
+            embedder=None,
+            llm=None,
+            now=NOW,
+            dry_run=dry_run,
+            bootstrap=False,
         )
 
 
@@ -242,7 +241,111 @@ async def test_without_finnhub_key_prices_are_skipped_not_fatal(conn: Conn) -> N
     settings = _settings().model_copy(update={"finnhub_api_key": None})
     recorder = Recorder()
     async with httpx.AsyncClient() as client:
-        stats = await pipeline.run_once(settings, conn, [recorder], client=client, now=NOW)
+        stats = await pipeline.run_once(
+            settings, conn, [recorder], client=client, embedder=None, llm=None, now=NOW,
+            bootstrap=False,
+        )  # fmt: skip
     assert any("FINNHUB_API_KEY" in e for e in stats.errors)
     assert len(recorder.sent) == 4  # les 8-K et le S-1 partent quand même
     assert json.dumps(stats.as_dict())  # les stats restent sérialisables
+
+
+# --- Phase 2 : amorçage, regroupement, tri LLM, heures calmes ------------------------------
+
+
+async def _run_full(
+    conn: Conn,
+    notifiers: list[Recorder],
+    chat: FakeChat,
+    *,
+    now: datetime = NOW,
+    bootstrap: bool | None = None,
+) -> tuple[pipeline.RunStats, LLM]:
+    settings = _settings().model_copy(update={"llm_model_triage": "triage-model"})
+    llm = LLM(chat)
+    async with httpx.AsyncClient() as client:
+        stats = await pipeline.run_once(
+            settings,
+            conn,
+            list(notifiers),
+            client=client,
+            embedder=FakeEmbedder(),
+            llm=llm,
+            now=now,
+            bootstrap=bootstrap,
+        )
+    return stats, llm
+
+
+@respx.mock
+async def test_first_run_is_a_silent_bootstrap(conn: Conn) -> None:
+    """Base vide : la 1re exécution enregistre et regroupe tout, sans LLM ni alerte. Ensuite
+    seul ce qui est vraiment nouveau part (ici, l'incident qui devient une panne totale)."""
+    _mock_sources()
+    recorder = Recorder()
+    stats, llm = await _run_full(conn, [recorder], FakeChat())  # tout appel LLM échouerait
+    assert stats.bootstrap and stats.events_created > 0 and stats.rule_events
+    assert recorder.sent == [] and llm.calls == 0
+    assert _count(conn, "SELECT count(*) FROM events WHERE NOT bootstrap") == 0
+
+    stats, llm = await _run_full(conn, [recorder], FakeChat())
+    assert not stats.bootstrap  # une exécution a abouti : l'amorçage est fini
+    assert recorder.sent == [] and llm.calls == 0
+
+    respx.clear()
+    _mock_sources("Full outage")
+    await _run_full(conn, [recorder], FakeChat())
+    assert [n.title for n in recorder.sent] == ["OpenAI · Panne majeure : " + _incident_title(conn)]
+
+
+def _incident_title(conn: Conn) -> str:
+    row = conn.execute(
+        "SELECT title FROM articles WHERE url LIKE 'https://status.openai.com/incidents/%%' "
+        "ORDER BY id LIMIT 1"
+    ).fetchone()
+    assert row is not None
+    return str(row[0])
+
+
+@respx.mock
+async def test_llm_importance_5_events_alert_once(conn: Conn) -> None:
+    _mock_sources()
+    recorder = Recorder()
+    stats, llm = await _run_full(conn, [recorder], FakeChat(triage_json(5)), bootstrap=False)
+
+    assert stats.events_created > 0 and stats.triaged == stats.events_created
+    assert llm.calls == stats.triaged  # un appel par événement, pas par article
+    llm_alerts = [n for n in recorder.sent if n.body.startswith("Résumé de test.")]
+    assert len(llm_alerts) == stats.triaged
+    assert all(n.body.endswith("Importance : 5/5") and n.click_url for n in llm_alerts)
+    assert stats.alerts_sent == 5 + stats.triaged  # + les alertes de règles
+
+    again, llm = await _run_full(conn, [recorder], FakeChat())
+    assert again.alerts_sent == 0 and llm.calls == 0
+
+
+@respx.mock
+async def test_llm_importance_4_is_kept_for_the_digest(conn: Conn) -> None:
+    _mock_sources()
+    recorder = Recorder()
+    # Importance 3 + 1 (source officielle) = 4 : sous le seuil d'alerte LLM (5).
+    stats, _ = await _run_full(conn, [recorder], FakeChat(triage_json(3)), bootstrap=False)
+    assert stats.triaged > 0 and stats.alerts_sent == 5  # les règles seulement
+    assert _count(conn, "SELECT count(*) FROM events WHERE triggered_by = 'llm'") == stats.triaged
+
+
+@respx.mock
+async def test_quiet_hours_defer_all_but_importance_5(conn: Conn) -> None:
+    _mock_sources()
+    recorder = Recorder()
+    night = datetime(2026, 12, 7, 22, 30, tzinfo=UTC)  # 23 h 30 à Paris
+    stats, _ = await _run_full(
+        conn, [recorder], FakeChat(triage_json(2)), now=night, bootstrap=False
+    )
+    assert [n.title for n in recorder.sent] == ["OpenAI · Dépôt SEC S-1"]
+    assert stats.alerts_deferred == 4  # 3 dépôts 8-K + la clôture de NVDA (importance 4)
+
+    morning = datetime(2026, 12, 8, 6, 30, tzinfo=UTC)  # 7 h 30 à Paris
+    stats, _ = await _run_full(conn, [recorder], FakeChat(triage_json(2)), now=morning)
+    assert stats.alerts_sent == 4 and stats.alerts_deferred == 0
+    assert "Nvidia · NVDA a clôturé en baisse de 6,2 %" in [n.title for n in recorder.sent]

@@ -30,7 +30,7 @@ def test_discover_migrations_rejects_duplicates(tmp_path: Path) -> None:
 
 
 def test_migrate_creates_schema_and_is_idempotent(db_conn: Conn) -> None:
-    assert db.migrate(db_conn) == ["001", "002"]
+    assert db.migrate(db_conn) == ["001", "002", "003"]
     assert db.migrate(db_conn) == []
 
     tables = {

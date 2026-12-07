@@ -72,15 +72,21 @@ def upsert_articles(conn: Conn, articles: Sequence[Article]) -> UpsertResult:
 
 
 def insert_rule_event(
-    conn: Conn, hit: RuleHit, *, now: datetime, article_id: int | None = None
+    conn: Conn,
+    hit: RuleHit,
+    *,
+    now: datetime,
+    article_id: int | None = None,
+    bootstrap: bool = False,
 ) -> int | None:
     """Crée l'événement d'une règle. Renvoie son id, ou None s'il existait déjà."""
     with conn.transaction():
         row = conn.execute(
             """
             INSERT INTO events (company, category, importance, title, summary_fr, triggered_by,
-                                rule_key, source_url, first_seen, last_seen, triaged_at)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                                rule_key, source_url, first_seen, last_seen, triaged_at,
+                                bootstrap)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             ON CONFLICT (rule_key) DO NOTHING
             RETURNING id
             """,
@@ -96,6 +102,7 @@ def insert_rule_event(
                 now,
                 now,
                 now,
+                bootstrap,
             ),
         ).fetchone()
         if row is None:
@@ -130,14 +137,22 @@ class PendingAlert:
     title: str
     summary_fr: str
     links: list[str]
+    is_rumor: bool = False
+    from_llm: bool = False
 
     @property
     def dedup_key(self) -> str:
         return f"instant:event:{self.event_id}"
 
 
-def pending_rule_alerts(conn: Conn, *, min_importance: int, since: datetime) -> list[PendingAlert]:
-    """Événements de règle assez importants, récents, et pas encore notifiés."""
+def pending_alerts(
+    conn: Conn, *, rule_min_importance: int, llm_min_importance: int, since: datetime
+) -> list[PendingAlert]:
+    """Événements assez importants, récents, hors amorçage, et pas encore notifiés.
+
+    Seuils distincts : une règle est fiable dès l'importance 4, le LLM seulement à 5.
+    Liens : le lien principal, puis les autres sources, les plus officielles d'abord.
+    """
     rows = conn.execute(
         """
         SELECT e.id, e.company, e.category, e.importance, e.title, e.summary_fr,
@@ -145,31 +160,47 @@ def pending_rule_alerts(conn: Conn, *, min_importance: int, since: datetime) -> 
                  ARRAY[e.source_url]
                  || ARRAY(SELECT a.url FROM articles a
                           WHERE a.event_id = e.id AND a.url IS DISTINCT FROM e.source_url
-                          ORDER BY a.published_at NULLS LAST LIMIT 2),
-                 NULL)
+                          ORDER BY CASE a.source_type WHEN 'official' THEN 0 WHEN 'filing' THEN 1
+                                     WHEN 'status' THEN 2 WHEN 'press' THEN 3 ELSE 4 END,
+                                   a.published_at NULLS LAST
+                          LIMIT 2),
+                 NULL),
+               e.is_rumor, e.triggered_by = 'llm'
         FROM events e
-        WHERE e.triggered_by LIKE 'rule:%%'
-          AND e.importance >= %s
+        WHERE NOT e.bootstrap
+          AND ((e.triggered_by LIKE 'rule:%%' AND e.importance >= %s)
+               OR (e.triggered_by = 'llm' AND e.importance >= %s))
           AND e.first_seen >= %s
           AND NOT EXISTS (
             SELECT 1 FROM notifications n WHERE n.dedup_key = 'instant:event:' || e.id
           )
         ORDER BY e.importance DESC, e.first_seen
         """,
-        (min_importance, since),
+        (rule_min_importance, llm_min_importance, since),
     ).fetchall()
     return [
         PendingAlert(
             event_id=int(str(r[0])),
             company=str(r[1]),
-            category=str(r[2]),
+            category=str(r[2] or "other"),
             importance=int(str(r[3])),
-            title=str(r[4]),
-            summary_fr=str(r[5]),
+            title=str(r[4] or ""),
+            summary_fr=str(r[5] or ""),
             links=[str(u) for u in r[6]] if isinstance(r[6], list) else [],
+            is_rumor=bool(r[7]),
+            from_llm=bool(r[8]),
         )
         for r in rows
     ]
+
+
+def has_finished_run(conn: Conn, *, before_run_id: int) -> bool:
+    """Une exécution précédente s'est-elle terminée ? Sinon, c'est la première : amorçage."""
+    row = conn.execute(
+        "SELECT EXISTS (SELECT 1 FROM runs WHERE id < %s AND finished_at IS NOT NULL)",
+        (before_run_id,),
+    ).fetchone()
+    return bool(row and row[0])
 
 
 def claim_notification(conn: Conn, *, kind: str, event_id: int | None, dedup_key: str) -> bool:

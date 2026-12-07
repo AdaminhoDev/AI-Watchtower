@@ -62,6 +62,34 @@ url = "https://status.claude.com/history.rss"   # status.anthropic.com y redirig
 company = "anthropic"
 source_type = "status"
 
+# Presse tech (vérifiée le 2026-12-07, robots.txt compris). Google News, prévu au départ,
+# interdit /rss aux robots : on ne le contourne pas. Pas d'entreprise d'office : seuls les
+# articles qui mentionnent l'une des trois (mots-clés de [companies]) sont gardés.
+[[collectors.rss]]
+name = "techcrunch-ai"
+url = "https://techcrunch.com/category/artificial-intelligence/feed/"
+source_type = "press"
+
+[[collectors.rss]]
+name = "cnbc-tech"
+url = "https://www.cnbc.com/id/19854910/device/rss/rss.html"
+source_type = "press"
+
+[[collectors.rss]]
+name = "theverge-ai"
+url = "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml"
+source_type = "press"
+
+[[collectors.rss]]
+name = "wired-ai"
+url = "https://www.wired.com/feed/tag/ai/latest/rss"
+source_type = "press"
+
+[[collectors.rss]]
+name = "mit-technology-review-ai"
+url = "https://www.technologyreview.com/topic/artificial-intelligence/feed"
+source_type = "press"
+
 [[collectors.html]]
 name = "anthropic-news"
 url = "https://www.anthropic.com/news"
@@ -106,6 +134,14 @@ threshold_pct = 8.0     # introduite le 19/11/2026 : très volatile, seuil plus 
 # company = "openai"
 # threshold_pct = 5.0
 
+[collectors.hn]
+min_points = 100        # filtre de bruit : seules les histoires qui ont pris de l'ampleur
+queries = [
+  { query = "nvidia", company = "nvidia" },
+  { query = "anthropic" },   # pas d'entreprise d'office : « Claude » seul est trop ambigu
+  { query = "openai", company = "openai" },
+]
+
 # --- Règles ------------------------------------------------------------------------------
 [rules]
 price_importance = 4             # variation au-delà du seuil du ticker
@@ -119,4 +155,33 @@ sdk_major_importance = 4
 
 [alerts]
 rule_min_importance = 4   # alerte immédiate pour un événement de règle d'importance ≥ 4
+llm_min_importance = 5    # … et pour un événement trié par le LLM d'importance 5
 window_hours = 48         # pas d'alerte pour un événement plus ancien
+max_links = 3
+
+# --- Regroupement en événements, tri LLM, résumés -----------------------------------------
+[dedup]
+model = "BAAI/bge-small-en-v1.5"   # 384 dimensions, local (fastembed)
+cache_dir = ".fastembed_cache"
+threshold = 0.85                   # similarité cosinus au-delà de laquelle on fusionne
+window_hours = 48                  # on ne fusionne qu'avec un événement récent
+embed_chars = 500                  # titre + début du texte
+# Les dépôts SEC et les releases ne passent que par les règles (sinon chaque formulaire 4
+# d'initié coûterait un appel LLM).
+source_types = ["official", "press", "community", "status"]
+
+[triage]
+rumor_single_source_cap = 3        # rumeur avec une seule source : importance 3 au plus
+official_bonus_types = ["official", "filing"]   # +1 si l'événement a une telle source
+many_sources_count = 5             # +1 si au moins 5 sources…
+many_sources_hours = 24            # … dans les 24 h
+articles_per_event = 3             # articles montrés au LLM
+min_interval_s = 2.1               # ~28 appels/min, sous la limite gratuite de Groq (30)
+timeout_s = 60
+
+[digest]
+daily_min_importance = 3
+daily_max_importance = 4
+daily_max_items = 10               # doit tenir sur un écran de téléphone
+weekly_top = 10
+weekly_trends = 3
