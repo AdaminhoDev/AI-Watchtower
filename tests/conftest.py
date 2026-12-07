@@ -28,8 +28,8 @@ def db_conn() -> Iterator[psycopg.Connection[tuple[object, ...]]]:
     url = os.environ.get("TEST_DATABASE_URL")
     if not url:
         pytest.skip("TEST_DATABASE_URL non défini")
-    with psycopg.connect(url, autocommit=True) as admin:
+    with psycopg.connect(url, autocommit=True, connect_timeout=10) as admin:
         admin.execute("DROP SCHEMA IF EXISTS public CASCADE")
         admin.execute("CREATE SCHEMA public")
-    with psycopg.connect(url) as conn:
+    with psycopg.connect(url, connect_timeout=10) as conn:
         yield conn

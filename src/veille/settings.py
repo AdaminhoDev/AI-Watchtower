@@ -59,7 +59,7 @@ class Settings(BaseSettings):
     )
 
     # --- Secrets et variables d'environnement ---
-    database_url: str = "postgresql://veille:veille@localhost:5433/veille"
+    database_url: str = "postgresql://veille:veille@127.0.0.1:5433/veille"
     ntfy_server: str = "https://ntfy.sh"
     ntfy_topic: str | None = None
     ntfy_token: SecretStr | None = None

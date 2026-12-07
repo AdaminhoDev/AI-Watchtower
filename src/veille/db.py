@@ -23,8 +23,11 @@ class Migration:
     path: Path
 
 
+CONNECT_TIMEOUT_S = 10  # une base injoignable doit faire échouer vite, pas bloquer en silence
+
+
 def connect(database_url: str) -> psycopg.Connection[tuple[object, ...]]:
-    return psycopg.connect(database_url)
+    return psycopg.connect(database_url, connect_timeout=CONNECT_TIMEOUT_S)
 
 
 def discover_migrations(directory: Path = DEFAULT_MIGRATIONS_DIR) -> list[Migration]:

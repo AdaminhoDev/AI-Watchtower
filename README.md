@@ -57,7 +57,7 @@ Pour un serveur auto-hébergé : `NTFY_SERVER=https://ntfy.mondomaine.fr` et év
 uv run ruff check . && uv run ruff format --check .
 uv run mypy                  # mode strict sur src/
 uv run pytest                # tests unitaires (aucun appel réseau)
-TEST_DATABASE_URL=postgresql://veille:veille@localhost:5433/veille_test uv run pytest
+TEST_DATABASE_URL=postgresql://veille:veille@127.0.0.1:5433/veille_test uv run pytest
 ```
 
 La base `veille_test` est créée automatiquement par Docker Compose. Les tests d'intégration
