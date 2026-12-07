@@ -72,6 +72,7 @@ Toutes les URL sont dans [config.toml](config.toml), vérifiées à la main, `ro
 | Règle | Importance |
 |---|---|
 | Variation de cours au-delà du seuil du ticker (NVDA 5 %, ANT 8 %), pendant la séance | 4 (5 au-delà de 10 %) |
+| Rattrapage : variation de clôture au-delà du seuil, si rien n'est parti pendant la séance (clôture de moins de 96 h) | idem |
 | Dépôt SEC 8-K | 4 |
 | Dépôt S-1 | 5 |
 | « Major / full outage » sur une page de statut | 5 |

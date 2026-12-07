@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from typing import Literal
 from zoneinfo import ZoneInfo
 
@@ -68,13 +68,35 @@ def session_date(moment: datetime) -> date | None:
     """Date de la séance si le marché US est ouvert à cet instant, sinon None.
 
     Le marché est ouvert de 9 h 30 à 16 h, heure de New York, du lundi au vendredi. Les jours
-    fériés ne sont pas listés ici : `price_rule` exige en plus une transaction du jour même,
-    ce qui écarte un jour férié (le dernier cours date alors de la veille).
+    fériés ne sont pas listés ici : un jour férié, le dernier cours date de la veille, et c'est
+    l'heure de ce cours, pas l'horloge, qui dit de quelle séance il s'agit.
     """
     local = moment.astimezone(NEW_YORK)
     if local.weekday() >= 5 or not MARKET_OPEN <= local.time() < MARKET_CLOSE:
         return None
     return local.date()
+
+
+def quote_session(ts: datetime) -> date | None:
+    """Séance à laquelle appartient un cours : entre 9 h 30 et 16 h (inclus) un jour de semaine.
+
+    16 h pile compte : c'est l'heure du cours de clôture que renvoie Finnhub après la séance.
+    """
+    local = ts.astimezone(NEW_YORK)
+    if local.weekday() >= 5 or not MARKET_OPEN <= local.time() <= MARKET_CLOSE:
+        return None
+    return local.date()
+
+
+_DAYS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+_MONTHS = [
+    "janvier", "février", "mars", "avril", "mai", "juin",
+    "juillet", "août", "septembre", "octobre", "novembre", "décembre",
+]  # fmt: skip
+
+
+def _fmt_day(day: date) -> str:
+    return f"{_DAYS[day.weekday()]} {day.day} {_MONTHS[day.month - 1]}"
 
 
 def _fmt_pct(value: float) -> str:
@@ -93,14 +115,30 @@ def price_rule(
     quote_url: str,
     cfg: RulesConfig,
 ) -> RuleHit | None:
-    """Variation par rapport à la clôture précédente au-delà du seuil, pendant la séance.
+    """Variation par rapport à la clôture précédente au-delà du seuil.
 
-    Une seule alerte par ticker, par sens et par séance : c'est ce que garantit la clé (une
-    chute de 6 % qui s'aggrave à 12 % dans la même séance ne donne pas de seconde alerte).
+    - Pendant la séance du cours : alerte « intraday » (règle `price`).
+    - Séance terminée : alerte de **rattrapage** sur la clôture (règle `price_close`), si
+      aucune exécution n'a vu le mouvement pendant la séance (cron en retard, machine éteinte,
+      mouvement dans la dernière demi-heure…), dans la limite de `price_catchup_max_hours`.
+
+    Les deux partagent la même clé : une seule alerte par ticker, par sens et par séance. Une
+    chute de 6 % signalée pendant la séance ne donne pas de seconde alerte à la clôture, même
+    si elle finit à 12 %.
     """
-    session = session_date(now)
-    if session is None or session_date(quote.ts) != session:
-        return None  # marché fermé, ou cours qui ne date pas de la séance en cours
+    session = quote_session(quote.ts)
+    if session is None:
+        return None  # cours hors séance (pré-ouverture, horodatage inattendu)
+    close = datetime.combine(session, MARKET_CLOSE, tzinfo=NEW_YORK)
+    if now < close:
+        if session_date(now) != session:
+            return None  # cours de la séance du jour, mais marché pas encore ouvert
+        closing = False
+    else:
+        if now - close > timedelta(hours=cfg.price_catchup_max_hours):
+            return None  # trop ancien pour mériter une alerte
+        closing = True
+
     change = (quote.price - quote.prev_close) / quote.prev_close * 100
     if abs(change) < threshold_pct:
         return None
@@ -110,17 +148,24 @@ def price_rule(
         else cfg.price_importance
     )
     direction = "up" if change > 0 else "down"
-    verb = "en hausse" if change > 0 else "en baisse"
+    trend = "en hausse" if change > 0 else "en baisse"
+    size = _fmt_pct(change).lstrip("+-")
     name = COMPANY_NAMES[quote.company]
+    if closing:
+        title = f"{quote.ticker} a clôturé {trend} de {size}"
+        moment = f"clôture du {_fmt_day(session)} à {_fmt_pct(change)}"
+    else:
+        title = f"{quote.ticker} {trend} de {size}"
+        moment = _fmt_pct(change)
     return RuleHit(
-        rule="price",
+        rule="price_close" if closing else "price",
         key=f"price:{quote.ticker}:{direction}:{session.isoformat()}",
         company=quote.company,
         category="market",
         importance=importance,
-        title=f"{quote.ticker} {verb} de {_fmt_pct(change).lstrip('+-')}",
+        title=title,
         summary_fr=(
-            f"Action {name} ({quote.ticker}) : {_fmt_pct(change)} par rapport à la clôture "
+            f"Action {name} ({quote.ticker}) : {moment} par rapport à la clôture "
             f"précédente ({_fmt_price(quote.prev_close)} → {_fmt_price(quote.price)}). "
             "Information de marché, pas un conseil d'investissement."
         ),

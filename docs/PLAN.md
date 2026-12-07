@@ -101,6 +101,7 @@ Ignorer silencieusement les articles qui ne concernent aucune des trois entrepri
 ### 4.4 Tri, étage 1 : règles déterministes (`rules.py`)
 Sans LLM. Gratuit, instantané et fiable :
 - **Cours** : variation par rapport à la clôture précédente au-delà d'un seuil, **par ticker** et configurable (exemple : `NVDA: 5 %`, `ANT: 8 %`). Ne déclencher qu'**une seule alerte par ticker, par sens et par séance**. Le marché US est ouvert de 9 h 30 à 16 h, heure de New York : hors séance, on ne fait rien.
+- **Rattrapage des clôtures** (ajouté après la phase 1) : une fois la séance terminée, si la variation de clôture dépasse le seuil et qu'aucune alerte n'est partie pour ce ticker, ce sens et cette séance (même clé que l'alerte intraday), une alerte « clôture » part. Limite d'ancienneté configurable (96 h par défaut).
 - **Dépôt SEC 8-K** : importance 4 d'office. **S-1 d'OpenAI** (si un jour il existe) : importance 5.
 - **Incident majeur** sur une page de statut (mots-clés `major outage` ou équivalents) : importance 5.
 - **Nouvelle version majeure** d'un SDK (semver major) : importance 4.

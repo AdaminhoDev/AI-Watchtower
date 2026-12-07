@@ -90,15 +90,62 @@ def test_same_session_same_key_whatever_the_size_of_the_move() -> None:
     assert first.key == later.key
 
 
-def test_nothing_outside_market_hours() -> None:
-    evening = datetime(2026, 12, 7, 23, 0, tzinfo=UTC)
-    assert _price(_quote(90.0, ts=CLOSE_UTC), now=evening) is None
+def test_nothing_before_the_open() -> None:
+    """Cours horodaté avant 9 h 30 (pré-ouverture) : ni intraday ni rattrapage."""
+    premarket = datetime(2026, 12, 7, 13, 0, tzinfo=UTC)  # 8 h à New York
+    assert _price(_quote(90.0, ts=premarket), now=premarket) is None
 
 
-def test_stale_quote_from_previous_session_is_ignored() -> None:
-    """Jour férié : marché « ouvert » à l'horloge, mais dernier cours de la veille."""
-    yesterday = datetime(2026, 12, 4, 20, 59, tzinfo=UTC)  # vendredi
-    assert _price(_quote(90.0, ts=yesterday), now=MIDDAY_UTC) is None
+# --- Rattrapage des clôtures ratées -----------------------------------------------------
+
+FRIDAY_CLOSE = datetime(2026, 12, 4, 21, 0, tzinfo=UTC)  # vendredi 16 h à New York
+MONDAY_PREOPEN = datetime(2026, 12, 7, 13, 20, tzinfo=UTC)  # lundi 8 h 20 à New York
+
+
+def test_missed_friday_close_is_caught_up_on_monday() -> None:
+    """Cas réel : NVDA à -7,81 % vendredi, aucune exécution pendant la séance."""
+    quote = _quote(138.81, prev_close=150.57, ts=FRIDAY_CLOSE)
+    hit = _price(quote, now=MONDAY_PREOPEN)
+    assert hit is not None
+    assert hit.rule == "price_close"
+    assert hit.key == "price:NVDA:down:2026-12-04"  # clé de la séance de vendredi
+    assert hit.title == "NVDA a clôturé en baisse de 7,8 %"
+    assert "clôture du vendredi 4 décembre à -7,8 %" in hit.summary_fr
+    assert "150,57 $ → 138,81 $" in hit.summary_fr
+    assert hit.importance == 4
+
+
+def test_close_below_threshold_is_not_caught_up() -> None:
+    quote = _quote(126.0, prev_close=121.04, ts=FRIDAY_CLOSE)  # ANT +4,1 %, seuil 8 %
+    assert _price(quote, now=MONDAY_PREOPEN, threshold=8.0) is None
+
+
+def test_catch_up_right_after_the_close() -> None:
+    hit = _price(_quote(90.0, ts=CLOSE_UTC), now=datetime(2026, 12, 7, 23, 0, tzinfo=UTC))
+    assert hit is not None and hit.rule == "price_close" and hit.importance == 5
+
+
+def test_intraday_and_close_share_the_same_key() -> None:
+    """Une chute signalée pendant la séance n'est pas re-signalée à la clôture."""
+    intraday = _price(_quote(94.0, ts=MIDDAY_UTC), now=MIDDAY_UTC)
+    closing = _price(_quote(88.0, ts=CLOSE_UTC), now=datetime(2026, 12, 7, 22, 0, tzinfo=UTC))
+    assert intraday is not None and closing is not None
+    assert (intraday.rule, closing.rule) == ("price", "price_close")
+    assert intraday.key == closing.key
+
+
+def test_holiday_catches_up_previous_session_once() -> None:
+    """Jour férié : marché « ouvert » à l'horloge, dernier cours de la veille. Le rattrapage
+    porte la clé de la veille, donc il ne se répète pas les jours suivants."""
+    friday = datetime(2026, 12, 4, 20, 59, tzinfo=UTC)
+    hit = _price(_quote(90.0, ts=friday), now=MIDDAY_UTC)
+    assert hit is not None and hit.key == "price:NVDA:down:2026-12-04"
+
+
+def test_catch_up_has_a_maximum_age() -> None:
+    quote = _quote(90.0, ts=FRIDAY_CLOSE)
+    assert _price(quote, now=datetime(2026, 12, 8, 20, 0, tzinfo=UTC)) is not None  # 95 h
+    assert _price(quote, now=datetime(2026, 12, 8, 22, 0, tzinfo=UTC)) is None  # 97 h
 
 
 # --- Règles sur les articles ------------------------------------------------------------
