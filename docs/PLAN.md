@@ -76,7 +76,7 @@ Collecteurs à prévoir :
 2. **Pages de statut** (OpenAI, Anthropic) : flux RSS ou Atom de l'historique d'incidents, s'il existe. À vérifier.
 3. **GitHub Releases** des SDK officiels (`openai-python`, `anthropic-sdk-python`, etc.), via l'API REST de GitHub.
 4. **SEC EDGAR** : nouveaux dépôts (8-K, 10-Q, 10-K, S-1, formulaire 4) pour `NVDA` et `ANT`. Retrouver les CIK à partir du fichier officiel de correspondance ticker/CIK de la SEC, ne pas les coder en dur. **Le collecteur refuse de démarrer si `HTTP_USER_AGENT` ne contient pas d'adresse e-mail** (erreur claire dans le journal) : la SEC bloque les clients sans contact.
-5. **Google News RSS** par requête, au format `https://news.google.com/rss/search?q=<requête>&hl=en-US&gl=US&ceid=US:en`, avec une requête par entreprise. Requêtes configurables.
+5. **Presse tech** (modifié en phase 2) : flux RSS de TechCrunch, CNBC, The Verge, Wired et MIT Technology Review, filtrés par les mots-clés des entreprises. Google News, prévu au départ, interdit `/rss` aux robots dans son `robots.txt` : on ne le contourne pas.
 6. **Hacker News** via l'API Algolia (recherche par mots-clés, filtre sur un nombre minimum de points).
 7. **Cours de bourse** (collecteur à part, voir 4.4).
 
@@ -97,6 +97,7 @@ Ignorer silencieusement les articles qui ne concernent aucune des trois entrepri
    - Similarité ≥ `DEDUP_THRESHOLD` (défaut **0,85**, configurable) : on rattache l'article à l'événement existant et on met à jour `last_seen` et `source_count`.
    - Sinon : on crée un **nouvel événement**.
 4. Écrire un test avec des titres réalistes : plusieurs formulations du même événement doivent fusionner, deux événements différents ne doivent pas fusionner.
+5. **Amorçage** (ajouté en phase 2) : la première exécution sur une base vide (ou `veille run --bootstrap`) enregistre et regroupe tout ce qu'elle trouve, sans tri LLM ni alerte. Ces événements servent de référence pour le regroupement, mais ne sont jamais triés, alertés ni repris dans les résumés.
 
 ### 4.4 Tri, étage 1 : règles déterministes (`rules.py`)
 Sans LLM. Gratuit, instantané et fiable :
@@ -280,7 +281,7 @@ AI-Watchtower/
 - **Critère de fin** : deux exécutions consécutives n'envoient aucun doublon. Tests des règles avec des données de cours simulées.
 
 ### Phase 2 : V2 avec déduplication sémantique et tri LLM
-- Collecteurs Google News et Hacker News.
+- Collecteurs presse (flux RSS, à la place de Google News) et Hacker News.
 - Embeddings fastembed (avec cache du modèle en CI), regroupement en événements (pgvector).
 - `llm.py` + `triage.py` + ajustements d'importance + budget d'appels.
 - Résumé quotidien et hebdo (`veille digest`), heures calmes.
