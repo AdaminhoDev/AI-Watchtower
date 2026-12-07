@@ -1174,6 +1174,7 @@ dependencies = [
     { name = "tenacity" },
     { name = "trafilatura" },
     { name = "typer" },
+    { name = "tzdata" },
 ]
 
 [package.dev-dependencies]
@@ -1200,6 +1201,7 @@ requires-dist = [
     { name = "tenacity", specifier = ">=9.2.1" },
     { name = "trafilatura", specifier = ">=2.4.0" },
     { name = "typer", specifier = ">=0.29.3" },
+    { name = "tzdata", specifier = ">=2026.6" },
 ]
 
 [package.metadata.requires-dev]

@@ -19,6 +19,7 @@ dependencies = [
     "tenacity>=9.2.1",
     "trafilatura>=2.4.0",
     "typer>=0.29.3",
+    "tzdata>=2026.6",
 ]
 
 [project.scripts]
