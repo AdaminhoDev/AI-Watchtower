@@ -39,5 +39,14 @@ jobs:
           uv run ruff format --check .
       - name: Mypy (strict)
         run: uv run mypy
+      # Modèle d'embeddings (~130 Mo) : téléchargé une fois, puis gardé en cache. Les tests
+      # eux-mêmes ne font aucun appel réseau.
+      - name: Cache du modèle d'embeddings
+        uses: actions/cache@v4
+        with:
+          path: .fastembed_cache
+          key: fastembed-${{ hashFiles('config.toml') }}
+      - name: Télécharger le modèle d'embeddings
+        run: uv run python -m veille.embeddings
       - name: Pytest
         run: uv run pytest -q
