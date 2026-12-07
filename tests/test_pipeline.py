@@ -193,6 +193,10 @@ async def test_dry_run_prints_but_does_not_mark_as_sent(conn: Conn) -> None:
     await _run(conn, [real])  # la vraie exécution suivante envoie bien les alertes
     assert len(real.sent) == 5
 
+    # La table runs dit si une exécution était un test ou une vraie (diagnostic sans terminal).
+    rows = conn.execute("SELECT stats->>'dry_run' FROM runs ORDER BY id").fetchall()
+    assert [r[0] for r in rows] == ["true", "false"]
+
 
 @respx.mock
 async def test_failed_send_is_retried_next_run(conn: Conn) -> None:

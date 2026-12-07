@@ -51,6 +51,7 @@ log = get_logger("veille.pipeline")
 @dataclass
 class RunStats:
     bootstrap: bool = False
+    dry_run: bool = False  # test : rien n'est envoyé ni marqué comme envoyé
     items_by_collector: dict[str, int] = field(default_factory=dict)
     articles_kept: int = 0
     articles_new: int = 0
@@ -72,6 +73,7 @@ class RunStats:
     def as_dict(self) -> dict[str, object]:
         return {
             "bootstrap": self.bootstrap,
+            "dry_run": self.dry_run,
             "items_by_collector": self.items_by_collector,
             "articles_kept": self.articles_kept,
             "articles_new": self.articles_new,
@@ -243,7 +245,7 @@ async def run_once(
 
     `bootstrap=None` : amorçage automatique si aucune exécution précédente n'a abouti.
     """
-    stats = RunStats()
+    stats = RunStats(dry_run=dry_run)
     run_id = store.start_run(conn, now)
     if bootstrap is None:
         bootstrap = not store.has_finished_run(conn, before_run_id=run_id)
@@ -328,5 +330,5 @@ async def run_once(
     stats.llm_calls = llm.calls if llm is not None else 0
 
     store.finish_run(conn, run_id, datetime.now(now.tzinfo), stats.as_dict())
-    log.info("exécution terminée", run_id=run_id, dry_run=dry_run, **stats.as_dict())
+    log.info("exécution terminée", run_id=run_id, **stats.as_dict())
     return stats
