@@ -25,12 +25,15 @@ def parse_quote(data: Any, *, ticker: str, cfg: PricesConfig) -> Quote | None:
     price, prev_close, ts = data.get("c"), data.get("pc"), data.get("t")
     if not price or not prev_close or not ts:
         return None
+    high, low = data.get("h"), data.get("l")  # 0 ou absent : inconnu
     return Quote(
         ticker=ticker,
         company=cfg.tickers[ticker].company,
         price=float(price),
         prev_close=float(prev_close),
         ts=datetime.fromtimestamp(int(ts), tz=UTC),
+        high=float(high) if high else None,
+        low=float(low) if low else None,
     )
 
 

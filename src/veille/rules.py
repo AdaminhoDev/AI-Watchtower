@@ -21,6 +21,8 @@ Category = Literal[
     "market", "product", "developer", "business", "regulation", "people", "jobs", "other"
 ]
 
+Direction = Literal["up", "down"]
+
 NEW_YORK = ZoneInfo("America/New_York")
 MARKET_OPEN = time(9, 30)
 MARKET_CLOSE = time(16, 0)
@@ -143,7 +145,12 @@ def _fmt_price(value: float) -> str:
     return f"{value:,.2f}".replace(",", " ").replace(".", ",") + " $"
 
 
-def price_rule(
+def _fmt_time_fr(moment: datetime) -> str:
+    local = moment.astimezone(NEW_YORK)
+    return f"{local.hour} h {local.minute:02d}"
+
+
+def price_rules(
     quote: Quote,
     *,
     threshold_pct: float,
@@ -151,52 +158,117 @@ def price_rule(
     quote_url: str,
     cfg: RulesConfig,
     prev_close: float | None = None,
-) -> RuleHit | None:
+) -> list[RuleHit]:
     """Variation par rapport à la clôture précédente au-delà du seuil.
 
     `prev_close` : clôture de référence (voir `reference_close`), `quote.prev_close` sinon.
 
     - Pendant la séance du cours : alerte « intraday » (règle `price`).
-    - Séance terminée : alerte de **rattrapage** sur la clôture (règle `price_close`), si
-      aucune exécution n'a vu le mouvement pendant la séance (cron en retard, machine éteinte,
-      mouvement dans la dernière demi-heure…), dans la limite de `price_catchup_max_hours`.
+    - Séance terminée : alerte de **rattrapage** (règle `price_close`), si aucune exécution
+      n'a vu le mouvement pendant la séance (cron en retard, machine éteinte, mouvement dans
+      la dernière demi-heure…), dans la limite de `price_catchup_max_hours`.
 
-    Les deux partagent la même clé : une seule alerte par ticker, par sens et par séance. Une
-    chute de 6 % signalée pendant la séance ne donne pas de seconde alerte à la clôture, même
-    si elle finit à 12 %.
+    Le plus haut et le plus bas de la séance (`quote.high`, `quote.low`) comptent aussi : une
+    chute brutale résorbée entre deux exécutions est signalée quand même, avec le cours actuel
+    pour situer. L'importance se calcule sur le point extrême, mais si seul l'extrême franchit
+    le seuil (cours actuel en deçà), elle est plafonnée à `price_extreme_max_importance` : un
+    plus haut ou un plus bas peut venir d'une transaction isolée.
+
+    Intraday et rattrapage partagent la même clé : une seule alerte par ticker, par sens et
+    par séance. Une chute de 6 % signalée pendant la séance ne donne pas de seconde alerte à
+    la clôture, même si elle finit à 12 %. Hausse et baisse ont chacune leur clé : une séance
+    qui franchit le seuil dans les deux sens donne deux alertes.
     """
     session = quote_session(quote.ts)
     if session is None:
-        return None  # cours hors séance (pré-ouverture, horodatage inattendu)
+        return []  # cours hors séance (pré-ouverture, horodatage inattendu)
     close = datetime.combine(session, MARKET_CLOSE, tzinfo=NEW_YORK)
     if now < close:
         if session_date(now) != session:
-            return None  # cours de la séance du jour, mais marché pas encore ouvert
+            return []  # cours de la séance du jour, mais marché pas encore ouvert
         closing = False
     else:
         if now - close > timedelta(hours=cfg.price_catchup_max_hours):
-            return None  # trop ancien pour mériter une alerte
+            return []  # trop ancien pour mériter une alerte
         closing = True
 
     reference = quote.prev_close if prev_close is None else prev_close
-    change = (quote.price - reference) / reference * 100
-    if abs(change) < threshold_pct:
-        return None
+
+    def pct(value: float) -> float:
+        return (value - reference) / reference * 100
+
+    change = pct(quote.price)
+    # Le cours actuel borne les extrêmes, au cas où Finnhub les renverrait en retard.
+    high = max(quote.price, quote.high) if quote.high else quote.price
+    low = min(quote.price, quote.low) if quote.low else quote.price
+    hits: list[RuleHit] = []
+    directions: tuple[tuple[Direction, float], ...] = (("up", high), ("down", low))
+    for direction, extreme in directions:
+        peak = pct(extreme)
+        sign = 1 if direction == "up" else -1
+        if sign * peak < threshold_pct:
+            continue
+        hits.append(
+            _price_hit(
+                quote, cfg, session=session, closing=closing, direction=direction,
+                reference=reference, change=change, peak=peak, extreme=extreme,
+                current_crosses=sign * change >= threshold_pct,
+                url=quote_url.format(ticker=quote.ticker),
+            )
+        )  # fmt: skip
+    return hits
+
+
+def _price_hit(
+    quote: Quote,
+    cfg: RulesConfig,
+    *,
+    session: date,
+    closing: bool,
+    direction: Direction,
+    reference: float,
+    change: float,  # variation du cours actuel (ou de clôture), en %
+    peak: float,  # variation du point extrême dans ce sens (plus haut ou plus bas), en %
+    extreme: float,
+    current_crosses: bool,  # le cours actuel franchit-il le seuil à lui seul ?
+    url: str,
+) -> RuleHit:
     importance = (
         cfg.price_critical_importance
-        if abs(change) >= cfg.price_critical_pct
+        if abs(peak) >= cfg.price_critical_pct
         else cfg.price_importance
     )
-    direction = "up" if change > 0 else "down"
-    trend = "en hausse" if change > 0 else "en baisse"
-    size = _fmt_pct(change).lstrip("+-")
+    if not current_crosses:
+        importance = min(importance, cfg.price_extreme_max_importance)
     name = COMPANY_NAMES[quote.company]
-    if closing:
-        title = f"{quote.ticker} a clôturé {trend} de {size}"
-        moment = f"clôture du {format_day_fr(session)} à {_fmt_pct(change)}"
+    extreme_label = "plus haut" if direction == "up" else "plus bas"
+    day = format_day_fr(session)
+    if current_crosses:
+        trend = "en hausse" if direction == "up" else "en baisse"
+        size = _fmt_pct(change).lstrip("+-")
+        if closing:
+            title = f"{quote.ticker} a clôturé {trend} de {size}"
+            moment = f"clôture du {day} à {_fmt_pct(change)}"
+        else:
+            title = f"{quote.ticker} {trend} de {size}"
+            moment = _fmt_pct(change)
+        detail = ""
+        if round(peak, 1) != round(change, 1):
+            detail = f" {extreme_label.capitalize()} de séance : {_fmt_pct(peak)}."
     else:
-        title = f"{quote.ticker} {trend} de {size}"
-        moment = _fmt_pct(change)
+        title = f"{quote.ticker} a touché {_fmt_pct(peak)} en séance"
+        if closing:
+            title += f" ({day})"
+            moment = (
+                f"{extreme_label} de séance du {day} à {_fmt_pct(peak)} "
+                f"({_fmt_price(extreme)}), clôture à {_fmt_pct(change)}"
+            )
+        else:
+            moment = (
+                f"{extreme_label} de séance à {_fmt_pct(peak)} ({_fmt_price(extreme)}), "
+                f"{_fmt_pct(change)} à {_fmt_time_fr(quote.ts)}"
+            )
+        detail = ""
     return RuleHit(
         rule="price_close" if closing else "price",
         key=f"price:{quote.ticker}:{direction}:{session.isoformat()}",
@@ -206,10 +278,10 @@ def price_rule(
         title=title,
         summary_fr=(
             f"Action {name} ({quote.ticker}) : {moment} par rapport à la clôture "
-            f"précédente ({_fmt_price(reference)} → {_fmt_price(quote.price)}). "
+            f"précédente ({_fmt_price(reference)} → {_fmt_price(quote.price)}).{detail} "
             "Information de marché, pas un conseil d'investissement."
         ),
-        url=quote_url.format(ticker=quote.ticker),
+        url=url,
     )
 
 

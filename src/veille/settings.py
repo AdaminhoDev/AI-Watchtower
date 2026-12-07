@@ -145,6 +145,9 @@ class RulesConfig(_Section):
     price_importance: int = Field(default=4, ge=1, le=5)  # variation au-delà du seuil du ticker
     price_critical_pct: float = Field(default=10.0, gt=0)  # au-delà : importance critique
     price_critical_importance: int = Field(default=5, ge=1, le=5)
+    # Alerte fondée sur le seul plus haut ou plus bas de séance (cours actuel sous le seuil) :
+    # importance plafonnée, car un extrême peut venir d'une transaction isolée.
+    price_extreme_max_importance: int = Field(default=4, ge=1, le=5)
     # Rattrapage : une variation de clôture ratée pendant la séance est signalée après coup,
     # tant que la clôture date de moins de N heures (96 h : couvre un week-end + un jour férié).
     price_catchup_max_hours: int = Field(default=96, ge=1)

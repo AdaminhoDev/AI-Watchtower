@@ -41,7 +41,7 @@ from veille.log import get_logger
 from veille.models import Article, Collector, Quote, RawItem
 from veille.normalize import Normalizer
 from veille.notify import Notifier, NotSentError, alert_notification, in_quiet_hours, send_all
-from veille.rules import NEW_YORK, evaluate_article, price_rule, reference_close
+from veille.rules import NEW_YORK, evaluate_article, price_rules, reference_close
 from veille.settings import Settings
 from veille.triage import readjust, triage_pending
 
@@ -291,7 +291,7 @@ async def run_once(
                 finnhub_prev_close=quote.prev_close,
                 recorded_close=reference,
             )
-        price_hit = price_rule(
+        price_hits = price_rules(
             quote,
             threshold_pct=settings.collectors.prices.tickers[quote.ticker].threshold_pct,
             now=now,
@@ -301,8 +301,9 @@ async def run_once(
         )
         # Jamais marqué « amorçage » : un cours est toujours actuel, ce n'est pas un historique
         # à taire. L'alerte part à l'exécution suivante.
-        if price_hit and store.insert_rule_event(conn, price_hit, now=now):
-            stats.rule_events[price_hit.rule] += 1
+        for price_hit in price_hits:
+            if store.insert_rule_event(conn, price_hit, now=now):
+                stats.rule_events[price_hit.rule] += 1
 
     # 4. Regroupement en événements (embeddings + pgvector)
     touched: set[int] = set()

@@ -321,6 +321,7 @@ async def test_prices_quotes_and_unknown_or_failing_symbols(http: Http) -> None:
         182.8,
     )
     assert nvda.ts == datetime.fromtimestamp(1796660400, tz=UTC)
+    assert (nvda.high, nvda.low) == (183.1, 170.2)  # plus haut et plus bas de séance
 
 
 @respx.mock
@@ -333,6 +334,7 @@ async def test_prices_failure_on_one_ticker_keeps_the_others(http: Http) -> None
     respx.get("https://finnhub.io/api/v1/quote").mock(side_effect=quote)
     quotes = await PricesCollector(PRICES, http, "k").fetch_quotes()
     assert [q.ticker for q in quotes] == ["ANT"]
+    assert (quotes[0].high, quotes[0].low) == (None, None)  # absents : inconnus
 
 
 # --- Hacker News ------------------------------------------------------------------------

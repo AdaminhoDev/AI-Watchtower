@@ -50,6 +50,8 @@ class Quote(BaseModel):
     price: float
     prev_close: float
     ts: AwareDatetime  # heure de la dernière transaction
+    high: float | None = None  # plus haut de la séance du cours
+    low: float | None = None  # plus bas de la séance du cours
 
 
 class Collector(Protocol):

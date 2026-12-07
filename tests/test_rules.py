@@ -11,7 +11,7 @@ from veille.rules import (
     RuleHit,
     evaluate_article,
     is_major_release,
-    price_rule,
+    price_rules,
     reference_close,
     session_date,
 )
@@ -29,12 +29,42 @@ MIDDAY_UTC = datetime(2026, 12, 7, 17, 0, tzinfo=UTC)
 CLOSE_UTC = datetime(2026, 12, 7, 21, 0, tzinfo=UTC)
 
 
-def _quote(price: float, prev_close: float = 100.0, ts: datetime = MIDDAY_UTC) -> Quote:
-    return Quote(ticker="NVDA", company="nvidia", price=price, prev_close=prev_close, ts=ts)
+def _quote(
+    price: float,
+    prev_close: float = 100.0,
+    ts: datetime = MIDDAY_UTC,
+    *,
+    high: float | None = None,
+    low: float | None = None,
+) -> Quote:
+    return Quote(
+        ticker="NVDA", company="nvidia", price=price, prev_close=prev_close, ts=ts,
+        high=high, low=low,
+    )  # fmt: skip
 
 
-def _price(quote: Quote, now: datetime = MIDDAY_UTC, threshold: float = 5.0) -> RuleHit | None:
-    return price_rule(quote, threshold_pct=threshold, now=now, quote_url=QUOTE_URL, cfg=RULES)
+def _prices(
+    quote: Quote,
+    now: datetime = MIDDAY_UTC,
+    threshold: float = 5.0,
+    prev_close: float | None = None,
+) -> list[RuleHit]:
+    return price_rules(
+        quote, threshold_pct=threshold, now=now, quote_url=QUOTE_URL, cfg=RULES,
+        prev_close=prev_close,
+    )  # fmt: skip
+
+
+def _price(
+    quote: Quote,
+    now: datetime = MIDDAY_UTC,
+    threshold: float = 5.0,
+    prev_close: float | None = None,
+) -> RuleHit | None:
+    """Pour les cas à une seule alerte au plus."""
+    hits = _prices(quote, now, threshold, prev_close)
+    assert len(hits) <= 1
+    return hits[0] if hits else None
 
 
 # --- Séance -----------------------------------------------------------------------------
@@ -167,10 +197,7 @@ def test_ant_stale_prev_close_uses_our_recorded_close() -> None:
     quote = Quote(ticker="ANT", company="anthropic", price=115.38, prev_close=83.0, ts=MONDAY_OPEN)
     reference = _ref(quote, RecordedClose(ts=FRIDAY_CLOSE, price=126.0))
     assert reference == 126.0
-    hit = price_rule(
-        quote, threshold_pct=8.0, now=MONDAY_OPEN, quote_url=QUOTE_URL, cfg=RULES,
-        prev_close=reference,
-    )  # fmt: skip
+    hit = _price(quote, now=MONDAY_OPEN, threshold=8.0, prev_close=reference)
     assert hit is not None
     assert hit.key == "price:ANT:down:2026-12-07"
     assert hit.title == "ANT en baisse de 8,4 %"
@@ -213,17 +240,90 @@ def test_nvda_monday_with_unrolled_prev_close_does_not_count_friday_twice() -> N
     reference = _ref(quote, RecordedClose(ts=FRIDAY_CLOSE, price=138.81))
     assert reference == 138.81
     assert _price(quote, now=MONDAY_OPEN) is not None  # sans contrôle : fausse alerte
-    hit = price_rule(
-        quote, threshold_pct=5.0, now=MONDAY_OPEN, quote_url=QUOTE_URL, cfg=RULES,
-        prev_close=reference,
-    )  # fmt: skip
-    assert hit is None
+    assert _price(quote, now=MONDAY_OPEN, prev_close=reference) is None
 
 
 def test_catch_up_close_checks_its_own_previous_session() -> None:
     """Le rattrapage de vendredi se compare à la clôture de jeudi."""
     quote = _quote(138.81, prev_close=150.57, ts=FRIDAY_CLOSE)
     assert _ref(quote, RecordedClose(ts=THURSDAY_CLOSE, price=150.57)) == 150.57
+
+
+# --- Plus haut et plus bas de séance ----------------------------------------------------
+
+
+def test_ant_intraday_low_crosses_threshold_after_recovery() -> None:
+    """Cas réel du 7/12 à 9 h 46 : ANT à 118,81 $ (-5,7 % par rapport aux 126 $ de vendredi),
+    mais plus bas de séance à 113,73 $ (-9,7 %), entre deux exécutions. La chute est signalée,
+    avec le cours actuel pour situer."""
+    now = datetime(2026, 12, 7, 14, 46, 54, tzinfo=UTC)
+    quote = Quote(
+        ticker="ANT", company="anthropic", price=118.81, prev_close=83.0, ts=now,
+        high=120.645, low=113.73,
+    )  # fmt: skip
+    hit = _price(quote, now=now, threshold=8.0, prev_close=126.0)
+    assert hit is not None
+    assert hit.key == "price:ANT:down:2026-12-07"
+    assert hit.rule == "price"
+    assert hit.title == "ANT a touché -9,7 % en séance"
+    assert "plus bas de séance à -9,7 % (113,73 $), -5,7 % à 9 h 46" in hit.summary_fr
+    assert "126,00 $ → 118,81 $" in hit.summary_fr
+    assert hit.importance == 4
+
+
+def test_extreme_only_alert_is_capped_at_4() -> None:
+    """Plus bas à -12 % (au-delà du seuil critique de 10 %), mais cours actuel à -3 %, sous le
+    seuil : l'alerte ne repose que sur l'extrême, importance plafonnée à 4 et non 5."""
+    hit = _price(_quote(97.0, low=88.0))
+    assert hit is not None
+    assert hit.title == "NVDA a touché -12,0 % en séance"
+    assert hit.importance == 4
+
+
+def test_extreme_sets_importance_when_current_price_also_crosses() -> None:
+    """Cours actuel à -6 % (au-delà du seuil), plus bas à -12 % : pas de plafond, importance
+    calculée sur l'extrême (5). Le titre reste celui du cours actuel."""
+    hit = _price(_quote(94.0, low=88.0))
+    assert hit is not None
+    assert hit.importance == 5
+    assert hit.title == "NVDA en baisse de 6,0 %"
+    assert "Plus bas de séance : -12,0 %." in hit.summary_fr
+
+
+def test_extremes_below_threshold_do_nothing() -> None:
+    assert _price(_quote(98.0, high=104.0, low=96.0)) is None
+
+
+def test_both_directions_in_one_session_give_two_alerts() -> None:
+    hits = _prices(_quote(100.0, high=107.0, low=93.0))
+    assert sorted(h.key for h in hits) == [
+        "price:NVDA:down:2026-12-07",
+        "price:NVDA:up:2026-12-07",
+    ]
+    assert all(h.importance == 4 for h in hits)
+
+
+def test_extreme_shares_the_session_key() -> None:
+    """Une alerte sur le plus bas, puis la chute qui se confirme : même clé, pas de doublon."""
+    first = _price(_quote(97.0, low=94.0), now=datetime(2026, 12, 7, 15, 0, tzinfo=UTC))
+    later = _price(_quote(93.0, low=92.0, ts=CLOSE_UTC.replace(hour=20)), now=CLOSE_UTC)
+    assert first is not None and later is not None
+    assert first.key == later.key
+
+
+def test_missed_intraday_low_is_caught_up_after_the_close() -> None:
+    """Chute à -10 % pendant la séance de vendredi, clôture à -3 %, aucune exécution pendant
+    la séance : rattrapage lundi avant l'ouverture, importance plafonnée à 4."""
+    quote = _quote(97.0, ts=FRIDAY_CLOSE, low=90.0)
+    hit = _price(quote, now=MONDAY_PREOPEN)
+    assert hit is not None
+    assert hit.rule == "price_close"
+    assert hit.key == "price:NVDA:down:2026-12-04"
+    assert hit.title == "NVDA a touché -10,0 % en séance (vendredi 4 décembre)"
+    assert "plus bas de séance du vendredi 4 décembre à -10,0 % (90,00 $), clôture à -3,0 %" in (
+        hit.summary_fr
+    )
+    assert hit.importance == 4
 
 
 # --- Règles sur les articles ------------------------------------------------------------

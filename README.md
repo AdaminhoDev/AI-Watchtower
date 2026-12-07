@@ -88,7 +88,8 @@ Toutes les URL sont dans [config.toml](config.toml), vérifiées à la main, `ro
 | Règle | Importance |
 |---|---|
 | Variation de cours au-delà du seuil du ticker (NVDA 5 %, ANT 8 %), pendant la séance | 4 (5 au-delà de 10 %) |
-| Rattrapage : variation de clôture au-delà du seuil, si rien n'est parti pendant la séance (clôture de moins de 96 h) | idem |
+| Plus haut ou plus bas de séance au-delà du seuil, cours actuel en deçà (chute résorbée entre deux exécutions) | 4 au plus |
+| Rattrapage : clôture, plus haut ou plus bas au-delà du seuil, si rien n'est parti pendant la séance (clôture de moins de 96 h) | idem |
 | Dépôt SEC 8-K | 4 |
 | Dépôt S-1 | 5 |
 | « Major / full outage » sur une page de statut | 5 |
@@ -96,6 +97,11 @@ Toutes les URL sont dans [config.toml](config.toml), vérifiées à la main, `ro
 
 Une alerte immédiate part pour tout événement de règle d'importance ≥ 4. Les alertes de cours
 sont des informations de marché, jamais des conseils d'investissement.
+
+Les variations se calculent par rapport à la clôture précédente. Le champ `pc` de Finnhub n'est
+pas fiable sur tous les titres : le 7/12, il donnait encore pour ANT le prix d'introduction
+(83 $) au lieu de la clôture de la veille (126 $). Quand la clôture qu'on a enregistrée
+nous-mêmes pour la séance précédente s'en écarte de plus de 1 %, c'est elle qui fait foi.
 
 ## Regroupement et tri par LLM
 
