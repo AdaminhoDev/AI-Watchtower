@@ -19,7 +19,9 @@ from tenacity import (
     wait_exponential,
 )
 
+from veille.http import is_retryable
 from veille.settings import Settings
+from veille.store import PendingAlert
 
 
 class Notification(BaseModel):
@@ -43,14 +45,6 @@ class Notifier(Protocol):
 
 class NotifierConfigError(RuntimeError):
     """Un canal activé est mal configuré (ex. NTFY_TOPIC manquant)."""
-
-
-def _is_retryable(exc: BaseException) -> bool:
-    if isinstance(exc, httpx.TransportError):
-        return True
-    if isinstance(exc, httpx.HTTPStatusError):
-        return exc.response.status_code == 429 or exc.response.status_code >= 500
-    return False
 
 
 def _render_body(msg: Notification) -> str:
@@ -104,7 +98,7 @@ class NtfyNotifier:
         return data
 
     @retry(
-        retry=retry_if_exception(_is_retryable),
+        retry=retry_if_exception(is_retryable),
         stop=stop_after_attempt(3),
         wait=wait_exponential(multiplier=0.5, max=8),
         reraise=True,
@@ -165,3 +159,37 @@ def build_notifiers(settings: Settings, *, dry_run: bool = False) -> list[Notifi
             case "console":
                 notifiers.append(ConsoleNotifier())
     return notifiers
+
+
+# --- Mise en forme des alertes ----------------------------------------------------------
+
+# Emoji ntfy par catégorie (noms courts, affichés devant le titre par l'appli ntfy).
+CATEGORY_TAGS = {
+    "market": "chart_with_upwards_trend",
+    "product": "rocket",
+    "developer": "hammer_and_wrench",
+    "business": "briefcase",
+    "regulation": "balance_scale",
+    "people": "bust_in_silhouette",
+    "jobs": "technologist",
+    "other": "newspaper",
+}
+COMPANY_LABELS = {"nvidia": "Nvidia", "anthropic": "Anthropic", "openai": "OpenAI"}
+
+
+def alert_notification(alert: PendingAlert) -> Notification:
+    """Alerte immédiate : emoji de catégorie, entreprise, importance, résumé, 1 à 3 liens."""
+    tags = [CATEGORY_TAGS.get(alert.category, "newspaper")]
+    if alert.category == "market" and "baisse" in alert.title:
+        tags = ["chart_with_downwards_trend"]
+    if alert.importance >= 5:
+        tags.append("rotating_light")
+    company = COMPANY_LABELS.get(alert.company, alert.company)
+    return Notification(
+        title=f"{company} · {alert.title}",
+        body=f"{alert.summary_fr}\n\nImportance : {alert.importance}/5",
+        priority=alert.importance,
+        tags=tags,
+        click_url=alert.links[0] if alert.links else None,
+        links=alert.links[:3],
+    )

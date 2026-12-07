@@ -100,3 +100,26 @@ def test_build_notifiers_multiple_channels() -> None:
 def test_build_notifiers_ntfy_without_topic_fails() -> None:
     with pytest.raises(NotifierConfigError):
         build_notifiers(Settings())
+
+
+def test_alert_notification_format() -> None:
+    from veille.notify import alert_notification
+    from veille.store import PendingAlert
+
+    alert = PendingAlert(
+        event_id=7,
+        company="nvidia",
+        category="market",
+        importance=5,
+        title="NVDA en baisse de 11,0 %",
+        summary_fr="Action Nvidia (NVDA) : -11,0 %. Pas un conseil d'investissement.",
+        links=["https://finance.yahoo.com/quote/NVDA", "https://b", "https://c", "https://d"],
+    )
+    msg = alert_notification(alert)
+    assert msg.title == "Nvidia · NVDA en baisse de 11,0 %"
+    assert msg.priority == 5
+    assert msg.tags == ["chart_with_downwards_trend", "rotating_light"]
+    assert msg.click_url == "https://finance.yahoo.com/quote/NVDA"
+    assert msg.links == alert.links[:3]  # 1 à 3 liens sources
+    assert "Importance : 5/5" in msg.body
+    assert alert.dedup_key == "instant:event:7"

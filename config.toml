@@ -14,3 +14,108 @@ quiet_hours_end = 7
 # `veille db prune` vide le texte des articles plus vieux que ce nombre de jours
 # (titre, URL et embedding sont conservés).
 prune_content_after_days = 90
+
+# --- Entreprises -------------------------------------------------------------------------
+# Un article est rattaché à une entreprise si sa source la donne d'office (flux officiel,
+# ticker…) ou si l'un de ces mots-clés apparaît dans son titre ou son texte. Les articles
+# qui ne concernent aucune des trois entreprises sont ignorés.
+[companies.nvidia]
+keywords = ["nvidia", "nvda", "jensen huang", "geforce", "cuda"]
+
+[companies.anthropic]
+keywords = ["anthropic", "claude", "dario amodei"]
+
+[companies.openai]
+keywords = ["openai", "chatgpt", "sam altman"]
+
+# --- Collecte ----------------------------------------------------------------------------
+[collectors]
+lookback_hours = 48      # les éléments plus anciens sont ignorés
+timeout_s = 20
+max_content_chars = 4000
+
+# Flux vérifiés le 2026-12-07. Anthropic n'a pas de flux RSS : voir [[collectors.html]].
+[[collectors.rss]]
+name = "nvidia-blog"
+url = "https://blogs.nvidia.com/feed/"
+company = "nvidia"
+
+[[collectors.rss]]
+name = "nvidia-newsroom"
+url = "https://nvidianews.nvidia.com/releases.xml"
+company = "nvidia"
+
+[[collectors.rss]]
+name = "openai-news"
+url = "https://openai.com/news/rss.xml"
+company = "openai"
+
+[[collectors.rss]]
+name = "openai-status"
+url = "https://status.openai.com/history.rss"
+company = "openai"
+source_type = "status"
+
+[[collectors.rss]]
+name = "anthropic-status"
+url = "https://status.claude.com/history.rss"   # status.anthropic.com y redirige
+company = "anthropic"
+source_type = "status"
+
+[[collectors.html]]
+name = "anthropic-news"
+url = "https://www.anthropic.com/news"
+company = "anthropic"
+link_pattern = '^/news/[\w-]+/?$'   # chaîne littérale TOML : pas d'échappement
+# Pages de rubrique, qui ont la même forme d'URL que les articles.
+exclude_paths = [
+  "/news/announcements", "/news/features", "/news/partnerships", "/news/policy",
+  "/news/product", "/news/safeguards", "/news/security",
+]
+
+[collectors.github]
+repos = [
+  { repo = "openai/openai-python", company = "openai" },
+  { repo = "openai/openai-node", company = "openai" },
+  { repo = "anthropics/anthropic-sdk-python", company = "anthropic" },
+  # Dépôt multi-paquets (sdk-v…, vertex-sdk-v…, bedrock-sdk-v…) : le SDK principal seulement.
+  { repo = "anthropics/anthropic-sdk-typescript", company = "anthropic", tag_prefix = "sdk-v" },
+]
+
+[collectors.edgar]
+# CIK retrouvés à partir du fichier officiel ticker → CIK de la SEC.
+tickers = { NVDA = "nvidia", ANT = "anthropic" }
+forms = ["8-K", "10-Q", "10-K", "S-1", "4"]
+# OpenAI n'est pas coté : on guette ses dépôts du jour par nom.
+name_watch = [{ name = "OpenAI", company = "openai", forms = ["S-1"] }]
+
+[collectors.prices]
+quote_url = "https://finance.yahoo.com/quote/{ticker}"
+
+# Seuil d'alerte : variation en % par rapport à la clôture précédente.
+[collectors.prices.tickers.NVDA]
+company = "nvidia"
+threshold_pct = 5.0
+
+[collectors.prices.tickers.ANT]
+company = "anthropic"
+threshold_pct = 8.0     # introduite le 19/11/2026 : très volatile, seuil plus large
+
+# Valeur liée à OpenAI (non coté). Désactivée : une alerte MSFT serait étiquetée « OpenAI ».
+# [collectors.prices.tickers.MSFT]
+# company = "openai"
+# threshold_pct = 5.0
+
+# --- Règles ------------------------------------------------------------------------------
+[rules]
+price_importance = 4             # variation au-delà du seuil du ticker
+price_critical_pct = 10.0        # au-delà : importance 5
+price_critical_importance = 5
+filing_importance = { "8-K" = 4, "S-1" = 5 }
+status_major_keywords = ["major outage", "full outage", "complete outage"]
+status_major_importance = 5
+sdk_major_importance = 4
+
+[alerts]
+rule_min_importance = 4   # alerte immédiate pour un événement de règle d'importance ≥ 4
+window_hours = 48         # pas d'alerte pour un événement plus ancien

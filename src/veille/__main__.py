@@ -7,9 +7,10 @@ import io
 import sys
 from datetime import UTC, datetime
 
+import httpx
 import typer
 
-from veille import db
+from veille import db, pipeline
 from veille.log import configure_logging, get_logger
 from veille.notify import Notification, NotifierConfigError, build_notifiers
 from veille.settings import get_settings
@@ -50,6 +51,33 @@ def db_prune() -> None:
     with db.connect(settings.database_url) as conn:
         count = db.prune_old_content(conn, days)
     log.info("contenu des vieux articles supprimé", articles=count, older_than_days=days)
+
+
+@app.command("run")
+def run(
+    dry_run: bool = typer.Option(
+        False,
+        "--dry-run",
+        help="N'envoie rien : affiche les alertes dans la console (la collecte est enregistrée).",
+    ),
+) -> None:
+    """Une exécution complète : collecte, règles, alertes."""
+    settings = get_settings()
+    try:
+        notifiers = build_notifiers(settings, dry_run=dry_run)
+    except NotifierConfigError as exc:
+        log.error("configuration des notifications invalide", error=str(exc))
+        raise typer.Exit(code=2) from exc
+
+    async def _run() -> None:
+        timeout = httpx.Timeout(settings.collectors.timeout_s)
+        with db.connect(settings.database_url, autocommit=True) as conn:
+            async with httpx.AsyncClient(timeout=timeout) as client:
+                await pipeline.run_once(
+                    settings, conn, notifiers, client=client, now=datetime.now(UTC), dry_run=dry_run
+                )
+
+    asyncio.run(_run())
 
 
 @app.command("test-notify")
