@@ -280,22 +280,27 @@ async def _run_full(
 @respx.mock
 async def test_first_run_is_a_silent_bootstrap(conn: Conn) -> None:
     """Base vide : la 1re exécution enregistre et regroupe tout, sans LLM ni alerte. Ensuite
-    seul ce qui est vraiment nouveau part (ici, l'incident qui devient une panne totale)."""
+    seul ce qui est vraiment nouveau part (ici, l'incident qui devient une panne totale), et
+    le cours, qui n'est pas un historique."""
     _mock_sources()
     recorder = Recorder()
     stats, llm = await _run_full(conn, [recorder], FakeChat())  # tout appel LLM échouerait
     assert stats.bootstrap and stats.events_created > 0 and stats.rule_events
     assert recorder.sent == [] and llm.calls == 0
-    assert _count(conn, "SELECT count(*) FROM events WHERE NOT bootstrap") == 0
+    assert _count(conn, "SELECT count(*) FROM events WHERE NOT bootstrap") == 1  # le cours
 
     stats, llm = await _run_full(conn, [recorder], FakeChat())
     assert not stats.bootstrap  # une exécution a abouti : l'amorçage est fini
-    assert recorder.sent == [] and llm.calls == 0
+    # Seul le cours, actuel par nature, n'est pas tu par l'amorçage.
+    assert [n.title for n in recorder.sent] == ["Nvidia · NVDA en baisse de 6,2 %"]
+    assert llm.calls == 0
 
     respx.clear()
     _mock_sources("Full outage")
     await _run_full(conn, [recorder], FakeChat())
-    assert [n.title for n in recorder.sent] == ["OpenAI · Panne majeure : " + _incident_title(conn)]
+    assert [n.title for n in recorder.sent][1:] == [
+        "OpenAI · Panne majeure : " + _incident_title(conn)
+    ]
 
 
 def _incident_title(conn: Conn) -> str:

@@ -12,6 +12,8 @@ marquée « envoyée » que si au moins un canal l'a acceptée.
 regroupe tout ce qu'elle trouve, mais ne trie ni ne notifie rien : c'est l'état de référence.
 Sans cela, la première exécution enverrait au LLM puis en alerte tout l'existant (par exemple
 la vingtaine d'articles, sans date, de la page news d'Anthropic).
+Seuls les cours y échappent : ils sont actuels par nature, leur alerte part à l'exécution
+suivante.
 """
 
 from __future__ import annotations
@@ -283,7 +285,9 @@ async def run_once(
             quote_url=settings.collectors.prices.quote_url,
             cfg=settings.rules,
         )
-        if price_hit and store.insert_rule_event(conn, price_hit, now=now, bootstrap=bootstrap):
+        # Jamais marqué « amorçage » : un cours est toujours actuel, ce n'est pas un historique
+        # à taire. L'alerte part à l'exécution suivante.
+        if price_hit and store.insert_rule_event(conn, price_hit, now=now):
             stats.rule_events[price_hit.rule] += 1
 
     # 4. Regroupement en événements (embeddings + pgvector)
