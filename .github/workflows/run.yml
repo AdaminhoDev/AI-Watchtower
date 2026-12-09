@@ -1,0 +1,67 @@
+name: Veille
+
+# Une exécution complète (collecte, règles, regroupement, tri LLM, alertes, puis résumés dus)
+# toutes les heures. Dépôt privé : 2 000 min/mois, donc une fois par heure au plus.
+# Minute décalée : GitHub retarde ou saute souvent les tâches planifiées à l'heure pile.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry-run : rien n'est envoyé, les alertes s'affichent dans le journal"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Jamais deux exécutions en même temps, sans annuler celle qui tourne.
+concurrency:
+  group: veille-run
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    # Une exécution normale dure quelques minutes : une exécution bloquée ne doit pas
+    # consommer le budget de minutes.
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+      NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
+      FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+      LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+      HTTP_USER_AGENT: ${{ secrets.HTTP_USER_AGENT }}
+      # Jeton fourni d'office par Actions : sans lui, l'API GitHub limite à 60 requêtes/h
+      # par adresse IP, et les machines d'Actions partagent leurs IP.
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Valeurs non secrètes : variables du dépôt.
+      NTFY_SERVER: ${{ vars.NTFY_SERVER }}
+      LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+      LLM_MODEL_TRIAGE: ${{ vars.LLM_MODEL_TRIAGE }}
+      LLM_MODEL_SUMMARY: ${{ vars.LLM_MODEL_SUMMARY }}
+      MAX_LLM_CALLS_PER_RUN: ${{ vars.MAX_LLM_CALLS_PER_RUN }}
+      DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Installer Python et les dépendances
+        run: uv sync --locked --no-dev
+      # Même clé que ci.yml (modèle + version de fastembed) : le cache est partagé.
+      - name: Clé du cache du modèle
+        id: model
+        run: echo "key=$(uv run --no-dev python -m veille.embeddings --cache-key)" >> "$GITHUB_OUTPUT"
+      - name: Cache du modèle d'embeddings
+        uses: actions/cache@v4
+        with:
+          path: .fastembed_cache
+          key: ${{ steps.model.outputs.key }}
+      - name: Exécution
+        run: uv run --no-dev veille run $DRY_RUN
+      - name: Nettoyage des vieux articles
+        if: ${{ !inputs.dry_run }}
+        run: uv run --no-dev veille db prune
