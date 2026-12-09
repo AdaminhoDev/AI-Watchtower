@@ -148,8 +148,14 @@ Le contenu des articles vient d'Internet. **C'est de la donnée, jamais une inst
 
 ### 4.7 Alertes et résumés (`notify.py`)
 - **Alerte immédiate** si importance **5**, ou si l'événement est déclenché par une règle avec une importance ≥ 4.
-- **Résumé quotidien** : événements d'importance 3 et 4 des dernières 24 h, regroupés par entreprise et triés par importance. Résumé rédigé par `LLM_MODEL_SUMMARY`. Envoi vers 8 h, heure de Paris.
+- **Résumé quotidien** : événements d'importance 3 et 4, regroupés par entreprise et triés par importance. Introduction rédigée par `LLM_MODEL_SUMMARY`. Envoi vers 8 h, heure de Paris.
 - **Résumé hebdo** (le dimanche) : les 10 événements les plus importants de la semaine et 3 tendances.
+- **Envoi planifié** (modifié en phase 3, pas de workflow séparé) : chaque exécution de `veille run`, après les alertes, envoie les résumés dus :
+  - le quotidien à partir de 8 h (Paris), s'il n'est pas déjà parti ce jour-là (clé `daily:<date de Paris>`) ; l'hebdo le dimanche à partir de 8 h (clé `weekly:<année>-W<semaine>`). **Si aucune exécution n'aboutit le dimanche, l'hebdo est rattrapé le lundi**, avec la clé de la semaine écoulée ;
+  - **fenêtre** : depuis le résumé précédent du même type (envoyé ou marqué fait), au plus 48 h pour le quotidien et 8 jours pour l'hebdo (24 h et 7 jours s'il n'y en a jamais eu). Elle se compte sur la date de tri de l'événement : ni doublon ni trou quand l'heure d'exécution varie ;
+  - **période vide** : tranchée à la première exécution où le résumé est dû, marquée faite sans notification (sinon un résumé pourrait partir à 15 h) ;
+  - ni en `--dry-run` ni pendant un amorçage ; un échec du résumé ne fait pas échouer l'exécution (il est retenté à la suivante), et un échec des alertes n'empêche pas les résumés. Le compte rendu (clé, nombre d'événements, envoyé, marqué fait, raison) est enregistré dans `runs.stats.digests` ;
+  - `veille digest --daily|--weekly` reste disponible pour un envoi à la main (même fenêtre, mais une période vide n'y est pas marquée faite).
 - **Heures calmes** : entre 23 h et 7 h (heure de Paris, configurable), les alertes immédiates hors marché sont mises en file d'attente. Seules les alertes d'importance 5 passent quand même.
 - **Abstraction des canaux** : une interface `Notifier` (`async def send(self, msg: Notification) -> None`) avec plusieurs implémentations, choisies par configuration (on peut en activer plusieurs) :
   - `NtfyNotifier` (**par défaut**) : `POST https://ntfy.sh/<topic>`, avec les en-têtes `Title`, `Priority` (5 = urgent pour l'importance 5, 3 pour les résumés), `Tags` (emoji) et `Click` (lien de la source). Prendre en charge un serveur ntfy personnalisé et un jeton optionnel.
@@ -251,8 +257,7 @@ AI-Watchtower/
 ├── tests/
 │   └── fixtures/             # vrais exemples de flux RSS, réponses EDGAR et Finnhub enregistrées
 └── .github/workflows/
-    ├── run.yml               # collecte + tri + alertes
-    ├── digest.yml            # résumé quotidien et hebdo
+    ├── run.yml               # collecte + tri + alertes + résumés dus (toutes les heures)
     └── ci.yml                # ruff + mypy + pytest à chaque push
 ```
 
@@ -292,7 +297,7 @@ AI-Watchtower/
 
 ### Phase 3 : déploiement gratuit
 - Créer la base Neon, activer pgvector, y appliquer les migrations.
-- Workflows `run.yml` (toutes les 30 min si le repo est public, toutes les heures sinon) et `digest.yml` (quotidien et hebdo), avec `workflow_dispatch` pour pouvoir lancer à la main. Mettre le modèle fastembed en cache.
+- Workflow `run.yml` (toutes les 30 min si le repo est public, toutes les heures sinon), avec `workflow_dispatch` pour pouvoir lancer à la main. Mettre le modèle fastembed en cache. Pas de `digest.yml` (modifié en phase 3) : les résumés partent pendant `run.yml` (voir 4.7).
 - Secrets dans GitHub Secrets : `DATABASE_URL`, `LLM_*`, `NTFY_TOPIC`, `FINNHUB_API_KEY`, etc.
 - Documenter dans le README la procédure complète de déploiement.
 - **Critère de fin** : une semaine de fonctionnement sans intervention, sans doublon, et des stats d'exécution consultables dans la table `runs`.
