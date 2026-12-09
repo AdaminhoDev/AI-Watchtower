@@ -251,6 +251,45 @@ WHERE n.kind = 'instant' GROUP BY e.title HAVING count(*) > 1;
 
 La consommation de minutes se lit dans *Settings → Billing and plans → Usage* (compte GitHub).
 
+## Arrêter l'agent
+
+Les étapes vont de la plus courante (suspendre) à la plus définitive (supprimer les comptes).
+Seule la première est nécessaire pour que l'agent cesse de tourner.
+
+### 1. Suspendre l'exécution planifiée
+
+Dans l'onglet *Actions* du dépôt, sélectionner le workflow **Veille** (`run.yml`), puis
+*⋯ → Disable workflow*. Plus aucune exécution n'est lancée, mais la base, les secrets et la
+configuration restent intacts : *Enable workflow* relance l'agent à l'identique.
+
+Sur un dépôt public, GitHub désactive d'office les workflows planifiés après 60 jours sans
+activité dans le dépôt. Sur un dépôt privé, ils continuent de tourner jusqu'à leur
+désactivation manuelle.
+
+### 2. Révoquer les clés d'API
+
+Une clé révoquée devient inutilisable, même si elle a été exposée par ailleurs.
+
+| Service | Action |
+|---|---|
+| Groq | [console.groq.com](https://console.groq.com), *API Keys* : supprimer la clé |
+| Finnhub | Tableau de bord : régénérer la clé (l'ancienne cesse de fonctionner) |
+| GitHub | *Settings → Secrets and variables → Actions* : supprimer les secrets (`DATABASE_URL`, `LLM_API_KEY`, `FINNHUB_API_KEY`, `NTFY_TOPIC`, `HTTP_USER_AGENT`) et les variables |
+
+### 3. Supprimer les données
+
+| Emplacement | Action |
+|---|---|
+| Neon | *Settings → Delete project*. Le projet contient les articles, événements, alertes envoyées et statistiques d'exécution : uniquement des informations publiques, aucune donnée personnelle. |
+| Base locale | `docker compose down -v` à la racine du projet : supprime le conteneur et son volume de données. |
+| ntfy | Se désabonner du topic dans l'application. ntfy.sh ne conserve les messages que quelques heures : rien à supprimer côté serveur. |
+
+### 4. Fermer les comptes (facultatif)
+
+Les comptes Neon, Groq et Finnhub peuvent être supprimés depuis leurs paramètres respectifs.
+Ce n'est pas nécessaire pour éviter des frais : les trois offres utilisées sont gratuites et
+sans carte bancaire.
+
 ## Développement
 
 ```bash
