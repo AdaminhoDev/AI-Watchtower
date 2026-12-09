@@ -205,6 +205,11 @@ class DigestConfig(_Section):
     daily_max_items: int = Field(default=10, ge=1)  # doit tenir sur un écran de téléphone
     weekly_top: int = Field(default=10, ge=1)
     weekly_trends: int = Field(default=3, ge=1)
+    # Envoi planifié (pendant `veille run`) : à partir de cette heure, heure de Paris.
+    send_hour: int = Field(default=8, ge=0, le=23)
+    # Fenêtre : depuis le résumé précédent du même type, au plus ceci.
+    daily_max_window_hours: int = Field(default=48, ge=24)
+    weekly_max_window_days: int = Field(default=8, ge=7)
 
 
 class Settings(BaseSettings):

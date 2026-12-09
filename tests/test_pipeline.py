@@ -135,6 +135,7 @@ async def _run(
             embedder=None,
             llm=None,
             now=NOW,
+            digests=False,
             dry_run=dry_run,
             bootstrap=False,
         )
@@ -247,7 +248,7 @@ async def test_without_finnhub_key_prices_are_skipped_not_fatal(conn: Conn) -> N
     async with httpx.AsyncClient() as client:
         stats = await pipeline.run_once(
             settings, conn, [recorder], client=client, embedder=None, llm=None, now=NOW,
-            bootstrap=False,
+            bootstrap=False, digests=False,
         )  # fmt: skip
     assert any("FINNHUB_API_KEY" in e for e in stats.errors)
     assert len(recorder.sent) == 4  # les 8-K et le S-1 partent quand même
@@ -276,6 +277,7 @@ async def _run_full(
             embedder=FakeEmbedder(),
             llm=llm,
             now=now,
+            digests=False,
             bootstrap=bootstrap,
         )
     return stats, llm
@@ -387,7 +389,7 @@ async def test_ant_stale_finnhub_prev_close_is_corrected_by_our_friday_close(con
         async with httpx.AsyncClient() as client:
             await pipeline.run_once(
                 settings, conn, [recorder], client=client, embedder=None, llm=None, now=now,
-                bootstrap=False,
+                bootstrap=False, digests=False,
             )  # fmt: skip
 
     await run(datetime(2026, 12, 4, 21, 5, tzinfo=UTC))  # +4,1 % vendredi : rien
@@ -395,3 +397,25 @@ async def test_ant_stale_finnhub_prev_close_is_corrected_by_our_friday_close(con
     await run(datetime(2026, 12, 7, 14, 33, tzinfo=UTC))
     assert [n.title for n in recorder.sent] == ["Anthropic · ANT en baisse de 8,4 %"]
     assert _count(conn, "SELECT count(*) FROM events WHERE rule_key LIKE 'price:ANT:up:%'") == 0
+
+
+@respx.mock
+async def test_digests_run_after_alerts_but_never_in_dry_run(conn: Conn) -> None:
+    _mock_sources()
+
+    async def run(dry_run: bool) -> pipeline.RunStats:
+        async with httpx.AsyncClient() as client:
+            return await pipeline.run_once(
+                _settings(), conn, [Recorder()], client=client, embedder=None, llm=None,
+                now=NOW, dry_run=dry_run, bootstrap=False,
+            )  # fmt: skip
+
+    dry = await run(dry_run=True)
+    assert dry.digests == {}
+    assert _count(conn, "SELECT count(*) FROM notifications WHERE kind <> 'instant'") == 0
+
+    real = await run(dry_run=False)  # lundi 17 h 20 à Paris : quotidien et rattrapage de l'hebdo
+    assert real.digests["daily"]["key"] == "daily:2026-12-07"
+    assert real.digests["weekly"]["key"] == "weekly:2026-W49"
+    row = conn.execute("SELECT stats->'digests' FROM runs ORDER BY id DESC LIMIT 1").fetchone()
+    assert row is not None and set(row[0]) == {"daily", "weekly"}

@@ -187,3 +187,6 @@ daily_max_importance = 4
 daily_max_items = 10               # doit tenir sur un écran de téléphone
 weekly_top = 10
 weekly_trends = 3
+send_hour = 8                      # pendant `veille run`, à partir de 8 h (Paris)
+daily_max_window_hours = 48        # depuis le quotidien précédent, au plus 48 h
+weekly_max_window_days = 8         # depuis l'hebdo précédent, au plus 8 jours

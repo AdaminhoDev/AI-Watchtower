@@ -221,7 +221,14 @@ def has_finished_run(conn: Conn, *, before_run_id: int) -> bool:
     return bool(row and row[0])
 
 
-def claim_notification(conn: Conn, *, kind: str, event_id: int | None, dedup_key: str) -> bool:
+def claim_notification(
+    conn: Conn,
+    *,
+    kind: str,
+    event_id: int | None,
+    dedup_key: str,
+    sent_at: datetime | None = None,
+) -> bool:
     """Réserve l'envoi (à appeler dans une transaction). False s'il a déjà eu lieu.
 
     Si deux exécutions tournent en même temps, la seconde attend la fin de la transaction de
@@ -229,11 +236,12 @@ def claim_notification(conn: Conn, *, kind: str, event_id: int | None, dedup_key
     """
     row = conn.execute(
         """
-        INSERT INTO notifications (kind, event_id, dedup_key) VALUES (%s, %s, %s)
+        INSERT INTO notifications (kind, event_id, dedup_key, sent_at)
+        VALUES (%s, %s, %s, COALESCE(%s, now()))
         ON CONFLICT (dedup_key) DO NOTHING
         RETURNING id
         """,
-        (kind, event_id, dedup_key),
+        (kind, event_id, dedup_key, sent_at),
     ).fetchone()
     return row is not None
 

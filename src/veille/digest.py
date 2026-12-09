@@ -7,6 +7,14 @@ part quand même, sans introduction.
 
 Idempotence : un résumé par jour (`daily:2026-12-07`) et par semaine (`weekly:2026-W49`),
 réservé en base avant l'envoi, comme les alertes.
+
+**Envoi planifié** (pendant `veille run`, voir `scheduled_digests`) :
+- le quotidien est dû chaque jour à partir de `send_hour` (8 h, Paris) ; l'hebdo, le dimanche
+  à partir de la même heure, et rattrapé le lundi s'il n'est pas parti la veille ;
+- la journée est tranchée à la première exécution où le résumé est dû : une journée sans
+  événement est marquée faite, sans notification (sinon un résumé pourrait partir à 15 h) ;
+- la fenêtre court depuis le résumé précédent du même type (envoyé ou marqué fait), au plus
+  48 h (quotidien) ou 8 jours (hebdo) : ni doublon ni trou quand l'heure d'exécution varie.
 """
 
 from __future__ import annotations
@@ -22,7 +30,7 @@ from veille.llm import LLM
 from veille.log import get_logger
 from veille.notify import COMPANY_LABELS, Notification, Notifier, NotSentError, send_all
 from veille.rules import format_day_fr
-from veille.settings import Settings
+from veille.settings import DigestConfig, Settings
 from veille.store import Conn, claim_notification
 from veille.triage import neutralize
 
@@ -42,17 +50,29 @@ class DigestEvent:
 
 
 def select_events(
-    conn: Conn, *, since: datetime, min_importance: int, max_importance: int, limit: int
+    conn: Conn,
+    *,
+    since: datetime,
+    until: datetime,
+    min_importance: int,
+    max_importance: int,
+    limit: int,
 ) -> list[DigestEvent]:
+    """Événements triés dans `]since, until]`.
+
+    On compte à partir du tri (`triaged_at`) : un événement vu à 7 h 50 mais trié à 9 h,
+    après le quotidien, partira dans le suivant au lieu d'être perdu.
+    """
     rows = conn.execute(
         """
         SELECT id, company, importance, COALESCE(NULLIF(summary_fr, ''), title), is_rumor
         FROM events
-        WHERE NOT bootstrap AND importance BETWEEN %s AND %s AND first_seen >= %s
+        WHERE NOT bootstrap AND importance BETWEEN %s AND %s
+          AND COALESCE(triaged_at, first_seen) > %s AND COALESCE(triaged_at, first_seen) <= %s
         ORDER BY importance DESC, source_count DESC, first_seen DESC
         LIMIT %s
         """,
-        (min_importance, max_importance, since, limit),
+        (min_importance, max_importance, since, until, limit),
     ).fetchall()
     return [
         DigestEvent(
@@ -139,6 +159,44 @@ def dedup_key(kind: Kind, now: datetime, timezone: str) -> str:
     return f"weekly:{year}-W{week:02d}"
 
 
+def due_key(kind: Kind, now: datetime, timezone: str, send_hour: int) -> str | None:
+    """Clé du résumé planifié dû à `now`, ou None s'il n'y en a pas.
+
+    L'hebdo est dû le dimanche ; le lundi, c'est le rattrapage de la semaine qui vient de
+    finir (même clé : s'il est parti dimanche, rien ne repart).
+    """
+    local = now.astimezone(ZoneInfo(timezone))
+    if local.hour < send_hour:
+        return None
+    if kind == "daily":
+        return dedup_key("daily", now, timezone)
+    if local.weekday() == 6:  # dimanche
+        return dedup_key("weekly", now, timezone)
+    if local.weekday() == 0:  # lundi : rattrapage
+        return dedup_key("weekly", now - timedelta(days=1), timezone)
+    return None
+
+
+def window_start(conn: Conn, kind: Kind, now: datetime, cfg: DigestConfig) -> datetime:
+    """Depuis le résumé précédent du même type (envoyé ou marqué fait), borné."""
+    if kind == "daily":
+        default, cap = timedelta(hours=24), timedelta(hours=cfg.daily_max_window_hours)
+    else:
+        default, cap = timedelta(days=7), timedelta(days=cfg.weekly_max_window_days)
+    row = conn.execute(
+        "SELECT max(sent_at) FROM notifications WHERE kind = %s AND sent_at <= %s", (kind, now)
+    ).fetchone()
+    last = row[0] if row else None
+    if not isinstance(last, datetime):
+        return now - default
+    return max(last, now - cap)
+
+
+def week_number(key: str) -> int:
+    """`weekly:2026-W50` → 50."""
+    return int(key.rsplit("W", 1)[1])
+
+
 def daily_notification(
     events: list[DigestEvent], intro: str | None, now: datetime, tz: str
 ) -> Notification:
@@ -149,10 +207,7 @@ def daily_notification(
     return Notification(title=f"Veille du {day}", body=body, priority=3, tags=["newspaper"])
 
 
-def weekly_notification(
-    events: list[DigestEvent], trends: list[str], now: datetime, tz: str
-) -> Notification:
-    _, week, _ = now.astimezone(ZoneInfo(tz)).isocalendar()
+def weekly_notification(events: list[DigestEvent], trends: list[str], week: int) -> Notification:
     body = "Les plus importants :\n" + "\n".join(_line(e) for e in events)
     if trends:
         body += "\n\nTendances :\n" + "\n".join(f"→ {t}" for t in trends)
@@ -164,9 +219,20 @@ def weekly_notification(
 @dataclass
 class DigestResult:
     kind: Kind
+    key: str = ""
     events: int = 0
     sent: bool = False
+    marked_done: bool = False  # journée (ou semaine) vide, tranchée sans notification
     skipped: str | None = None  # raison, si rien n'est parti
+
+    def as_dict(self) -> dict[str, object]:
+        return {
+            "key": self.key,
+            "events": self.events,
+            "sent": self.sent,
+            "marked_done": self.marked_done,
+            "skipped": self.skipped,
+        }
 
 
 async def run_digest(
@@ -178,33 +244,48 @@ async def run_digest(
     *,
     now: datetime,
     dry_run: bool = False,
+    key: str | None = None,
+    mark_empty: bool = False,
 ) -> DigestResult:
+    """Construit et envoie un résumé.
+
+    `key` : clé à réserver (par défaut, celle du jour ou de la semaine de `now`).
+    `mark_empty` : une période vide est réservée quand même, sans notification (envoi
+    planifié). Sans cette option (commande `veille digest`), rien n'est enregistré.
+    """
     cfg = settings.digest
     tz = settings.notify.timezone
-    result = DigestResult(kind=kind)
-    key = dedup_key(kind, now, tz)
+    key = key or dedup_key(kind, now, tz)
+    result = DigestResult(kind=kind, key=key)
     already = conn.execute("SELECT 1 FROM notifications WHERE dedup_key = %s", (key,)).fetchone()
     if already and not dry_run:
         result.skipped = "déjà envoyé"
         return result
 
+    since = window_start(conn, kind, now, cfg)
     if kind == "daily":
         events = select_events(
             conn,
-            since=now - timedelta(hours=24),
+            since=since,
+            until=now,
             min_importance=cfg.daily_min_importance,
             max_importance=cfg.daily_max_importance,
             limit=cfg.daily_max_items,
         )
     else:
         events = select_events(
-            conn, since=now - timedelta(days=7), min_importance=3, max_importance=5,
+            conn, since=since, until=now, min_importance=3, max_importance=5,
             limit=cfg.weekly_top,
         )  # fmt: skip
     result.events = len(events)
     if not events:
         result.skipped = "aucun événement"
-        log.info("résumé non envoyé : aucun événement", kind=kind)
+        if mark_empty and not dry_run:
+            with conn.transaction():
+                result.marked_done = claim_notification(
+                    conn, kind=kind, event_id=None, dedup_key=key, sent_at=now
+                )
+        log.info("résumé non envoyé : aucun événement", kind=kind, marked_done=result.marked_done)
         return result
 
     model = settings.llm_model_summary
@@ -222,7 +303,7 @@ async def run_digest(
     msg = (
         daily_notification(events, intro, now, tz)
         if kind == "daily"
-        else weekly_notification(events, trends, now, tz)
+        else weekly_notification(events, trends, week_number(key))
     )
     if dry_run:
         await send_all(notifiers, msg)
@@ -230,7 +311,7 @@ async def run_digest(
 
     try:
         with conn.transaction():
-            if not claim_notification(conn, kind=kind, event_id=None, dedup_key=key):
+            if not claim_notification(conn, kind=kind, event_id=None, dedup_key=key, sent_at=now):
                 result.skipped = "déjà envoyé"
                 return result
             if await send_all(notifiers, msg) == 0:
@@ -241,3 +322,38 @@ async def run_digest(
     result.sent = True
     log.info("résumé envoyé", kind=kind, events=len(events), key=key)
     return result
+
+
+async def scheduled_digests(
+    conn: Conn,
+    settings: Settings,
+    notifiers: list[Notifier],
+    llm: LLM | None,
+    *,
+    now: datetime,
+) -> tuple[dict[str, dict[str, object]], list[str]]:
+    """Résumés dus à `now`, appelés à la fin de chaque `veille run` (hors dry-run et amorçage).
+
+    Renvoie le compte rendu par type (pour `runs.stats`) et les erreurs. Un résumé en échec
+    ne fait jamais échouer l'exécution : il sera retenté à la suivante.
+    """
+    tz = settings.notify.timezone
+    report: dict[str, dict[str, object]] = {}
+    errors: list[str] = []
+    kinds: tuple[Kind, ...] = ("daily", "weekly")
+    for kind in kinds:
+        key = due_key(kind, now, tz, settings.digest.send_hour)
+        if key is None:
+            report[kind] = {"skipped": "pas dû"}
+            continue
+        try:
+            result = await run_digest(
+                kind, conn, settings, notifiers, llm, now=now, key=key, mark_empty=True
+            )
+        except Exception as exc:
+            log.error("échec du résumé planifié", kind=kind, error=repr(exc))
+            errors.append(f"digest:{kind}: {exc!r}")
+            report[kind] = {"key": key, "sent": False, "skipped": "erreur"}
+            continue
+        report[kind] = result.as_dict()
+    return report, errors

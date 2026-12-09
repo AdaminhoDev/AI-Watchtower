@@ -1,7 +1,7 @@
 """Orchestration d'une exécution.
 
 collecte → normalisation → stockage (dédup exacte) → règles → regroupement en événements
-(dédup sémantique) → tri LLM → alertes.
+(dédup sémantique) → tri LLM → alertes → résumés dus (quotidien, hebdo).
 
 Le programme est sans état : tout ce qui doit survivre d'une exécution à l'autre est en base.
 Un collecteur en échec est journalisé et compté, jamais fatal ; de même pour les embeddings
@@ -34,6 +34,7 @@ from veille.collectors.html_diff import HtmlDiffCollector
 from veille.collectors.prices import PricesCollector
 from veille.collectors.rss import RssCollector
 from veille.dedup import group_articles
+from veille.digest import scheduled_digests
 from veille.embeddings import Embedder
 from veille.http import Http
 from veille.llm import LLM
@@ -68,6 +69,7 @@ class RunStats:
     alerts_sent: int = 0
     alerts_failed: int = 0
     alerts_deferred: int = 0  # heures calmes : envoyées plus tard
+    digests: dict[str, dict[str, object]] = field(default_factory=dict)
     errors: list[str] = field(default_factory=list)
 
     def as_dict(self) -> dict[str, object]:
@@ -90,6 +92,7 @@ class RunStats:
             "alerts_sent": self.alerts_sent,
             "alerts_failed": self.alerts_failed,
             "alerts_deferred": self.alerts_deferred,
+            "digests": self.digests,
             "errors": self.errors,
         }
 
@@ -240,10 +243,12 @@ async def run_once(
     now: datetime,
     dry_run: bool = False,
     bootstrap: bool | None = None,
+    digests: bool = True,
 ) -> RunStats:
     """Une exécution complète. `conn` doit être en autocommit (voir `store`).
 
     `bootstrap=None` : amorçage automatique si aucune exécution précédente n'a abouti.
+    `digests=False` : pas de résumé planifié (tests des alertes seules).
     """
     stats = RunStats(dry_run=dry_run)
     run_id = store.start_run(conn, now)
@@ -323,12 +328,28 @@ async def run_once(
             stats.error("dedup", exc)
 
     # 5. Tri LLM des nouveaux événements, puis alertes (sauf pendant l'amorçage)
+    failure: Exception | None = None
     if not bootstrap:
-        stats.importance_readjusted = readjust(conn, touched, settings.triage)
-        await _triage(conn, settings, llm, now, stats)
-        await send_alerts(conn, settings, notifiers, now=now, dry_run=dry_run, stats=stats)
+        try:
+            stats.importance_readjusted = readjust(conn, touched, settings.triage)
+            await _triage(conn, settings, llm, now, stats)
+            await send_alerts(conn, settings, notifiers, now=now, dry_run=dry_run, stats=stats)
+        except Exception as exc:  # les résumés partent quand même ; l'erreur est relancée à la fin
+            log.error("échec du tri ou des alertes", error=repr(exc))
+            stats.error("alerts", exc)
+            failure = exc
+
+    # 6. Résumés dus (quotidien à partir de 8 h, hebdo le dimanche) : ni en dry-run ni pendant
+    # l'amorçage. Un échec est noté sans faire échouer l'exécution.
+    if digests and not bootstrap and not dry_run:
+        stats.digests, digest_errors = await scheduled_digests(
+            conn, settings, notifiers, llm, now=now
+        )
+        stats.errors += digest_errors
     stats.llm_calls = llm.calls if llm is not None else 0
 
     store.finish_run(conn, run_id, datetime.now(now.tzinfo), stats.as_dict())
     log.info("exécution terminée", run_id=run_id, **stats.as_dict())
+    if failure is not None:
+        raise failure
     return stats
