@@ -40,12 +40,16 @@ jobs:
       - name: Mypy (strict)
         run: uv run mypy
       # Modèle d'embeddings (~130 Mo) : téléchargé une fois, puis gardé en cache. Les tests
-      # eux-mêmes ne font aucun appel réseau.
+      # eux-mêmes ne font aucun appel réseau. La clé (modèle + version de fastembed) est la même
+      # que dans run.yml : les deux workflows partagent le cache.
+      - name: Clé du cache du modèle
+        id: model
+        run: echo "key=$(uv run python -m veille.embeddings --cache-key)" >> "$GITHUB_OUTPUT"
       - name: Cache du modèle d'embeddings
         uses: actions/cache@v4
         with:
           path: .fastembed_cache
-          key: fastembed-${{ hashFiles('config.toml') }}
+          key: ${{ steps.model.outputs.key }}
       - name: Télécharger le modèle d'embeddings
         run: uv run python -m veille.embeddings
       - name: Pytest

@@ -10,7 +10,7 @@ import pytest
 from tests.fakes import FakeEmbedder, make_article
 from veille import store
 from veille.dedup import GroupingStats, group_articles
-from veille.embeddings import FastEmbedder, cosine
+from veille.embeddings import FastEmbedder, cache_key, cosine
 from veille.models import Article
 from veille.rules import RuleHit
 from veille.settings import DedupConfig
@@ -163,3 +163,9 @@ def test_real_model_separates_rephrasings_from_other_stories(
     sims = [cosine(vectors[i], vectors[i + 1]) for i in range(0, len(vectors), 2)]
     same_sims, different_sims = sims[: len(same)], sims[len(same) :]
     assert min(same_sims) > max(different_sims)
+
+
+def test_cache_key_ne_depend_que_du_modele_et_de_fastembed() -> None:
+    model = "BAAI/bge-small-en-v1.5"
+    assert cache_key(model, "0.9.1") == "fastembed-BAAI-bge-small-en-v1.5-0.9.1"
+    assert cache_key(model, "0.9.2") != cache_key(model, "0.9.1")

@@ -8,6 +8,8 @@ Les vecteurs sont normalisés : la similarité cosinus est alors un simple produ
 from __future__ import annotations
 
 import math
+import re
+import sys
 from collections.abc import Sequence
 from typing import Any, Protocol
 
@@ -39,6 +41,15 @@ class FastEmbedder:
         return [normalize([float(x) for x in v]) for v in self._model.embed(list(texts))]
 
 
+def cache_key(model: str, fastembed_version: str) -> str:
+    """Clé du cache CI du modèle : ne change qu'avec le modèle ou la version de fastembed.
+
+    Changer autre chose dans `config.toml` ne doit pas relancer le téléchargement (~130 Mo).
+    """
+    slug = re.sub(r"[^A-Za-z0-9._-]+", "-", model)
+    return f"fastembed-{slug}-{fastembed_version}"
+
+
 def normalize(vector: Vector) -> Vector:
     norm = math.sqrt(sum(x * x for x in vector))
     return vector if norm == 0 else [x / norm for x in vector]
@@ -61,9 +72,16 @@ def embedding_text(article: Article, max_chars: int) -> str:
     return text[:max_chars]
 
 
-if __name__ == "__main__":  # `python -m veille.embeddings` : télécharge le modèle (CI)
+if __name__ == "__main__":
+    # `python -m veille.embeddings` : télécharge le modèle (CI).
+    # `python -m veille.embeddings --cache-key` : affiche la clé du cache CI.
+    from importlib.metadata import version
+
     from veille.settings import get_settings
 
     cfg = get_settings().dedup
-    FastEmbedder(cfg.model, cfg.cache_dir).embed(["warm-up"])
-    print(f"modèle {cfg.model} prêt dans {cfg.cache_dir}")
+    if "--cache-key" in sys.argv[1:]:
+        print(cache_key(cfg.model, version("fastembed")))
+    else:
+        FastEmbedder(cfg.model, cfg.cache_dir).embed(["warm-up"])
+        print(f"modèle {cfg.model} prêt dans {cfg.cache_dir}")
