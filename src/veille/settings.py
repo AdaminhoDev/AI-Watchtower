@@ -191,6 +191,8 @@ class DedupConfig(_Section):
 
 class TriageConfig(_Section):
     rumor_single_source_cap: int = Field(default=3, ge=1, le=5)
+    # Note maximale atteignable grâce aux bonus : un 5 ne vient que du LLM ou d'une règle.
+    bonus_max_importance: int = Field(default=4, ge=1, le=5)
     official_bonus_types: list[SourceType] = Field(default_factory=_official_source_types)
     many_sources_count: int = Field(default=5, ge=2)  # source_count ≥ N en 24 h : +1
     many_sources_hours: int = Field(default=24, ge=1)

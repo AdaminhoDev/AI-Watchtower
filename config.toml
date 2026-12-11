@@ -175,6 +175,7 @@ source_types = ["official", "press", "community", "status"]
 [triage]
 rumor_single_source_cap = 3        # rumeur avec une seule source : importance 3 au plus
 official_bonus_types = ["official", "filing"]   # +1 si l'événement a une telle source
+bonus_max_importance = 4           # les bonus ne font jamais passer à 5 (LLM ou règle seulement)
 many_sources_count = 5             # +1 si au moins 5 sources…
 many_sources_hours = 24            # … dans les 24 h
 articles_per_event = 3             # articles montrés au LLM

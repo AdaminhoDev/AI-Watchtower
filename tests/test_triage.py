@@ -14,6 +14,7 @@ from veille.models import Article
 from veille.settings import DedupConfig, TriageConfig
 from veille.triage import (
     SYSTEM_PROMPT,
+    Adjusted,
     EventArticle,
     EventFacts,
     TriageStats,
@@ -41,22 +42,33 @@ def _facts(count: int = 1, recent: int | None = None, types: set[str] | None = N
 
 
 @pytest.mark.parametrize(
-    ("llm", "rumor", "facts", "expected"),
+    ("llm", "rumor", "facts", "expected", "adjustments"),
     [
-        (3, False, _facts(), 3),  # rien à ajuster
-        (3, False, _facts(types={"official", "press"}), 4),  # source officielle : +1
-        (3, False, _facts(5), 4),  # 5 sources en 24 h : +1
-        (3, False, _facts(5, recent=4), 3),  # 5 sources, mais pas dans la fenêtre
-        (4, False, _facts(6, types={"official"}), 5),  # les deux bonus, plafonnés à 5
-        (5, False, _facts(9, types={"filing"}), 5),
-        (5, True, _facts(1), 3),  # rumeur, source unique : plafond 3
-        (5, True, _facts(1, types={"official"}), 3),  # le plafond s'applique après les bonus
-        (5, True, _facts(2), 5),  # rumeur reprise par 2 sources : pas de plafond
-        (1, False, _facts(), 1),
+        (3, False, _facts(), 3, ()),  # rien à ajuster
+        (3, False, _facts(types={"official", "press"}), 4, ("official:+1",)),
+        (3, False, _facts(5), 4, ("many_sources:+1",)),  # 5 sources en 24 h : +1
+        (3, False, _facts(5, recent=4), 3, ()),  # 5 sources, mais pas dans la fenêtre
+        # Les bonus ne mènent jamais à 5 : un 5 vient du LLM ou d'une règle.
+        (4, False, _facts(types={"official"}), 4, ("official:+1", "bonus_cap:4")),
+        (3, False, _facts(6, types={"official"}), 4,
+         ("official:+1", "many_sources:+1", "bonus_cap:4")),
+        (5, False, _facts(9, types={"filing"}), 5, ("official:+1", "many_sources:+1")),
+        (5, True, _facts(1), 3, ("rumor_cap:3",)),  # rumeur, source unique : plafond 3
+        (5, True, _facts(1, types={"official"}), 3, ("official:+1", "rumor_cap:3")),
+        (5, True, _facts(2), 5, ()),  # rumeur reprise par 2 sources : pas de plafond
+        (1, False, _facts(), 1, ()),
     ],
-)
-def test_adjust_importance(llm: int, rumor: bool, facts: EventFacts, expected: int) -> None:
-    assert adjust_importance(llm, rumor, facts, CFG) == expected
+)  # fmt: skip
+def test_adjust_importance(
+    llm: int, rumor: bool, facts: EventFacts, expected: int, adjustments: tuple[str, ...]
+) -> None:
+    assert adjust_importance(llm, rumor, facts, CFG) == Adjusted(expected, adjustments)
+
+
+def test_prompt_reserves_5_for_the_announcement_itself() -> None:
+    assert "annonce du départ du CEO" in SYSTEM_PROMPT
+    assert "valent 3 au maximum" in SYSTEM_PROMPT
+    assert "Jensen Huang" in SYSTEM_PROMPT and "Moonshot" in SYSTEM_PROMPT
 
 
 # --- Prompt et injection ----------------------------------------------------------------
@@ -208,3 +220,36 @@ async def test_rumor_confirmed_by_a_second_source_is_readjusted(conn: store.Conn
     assert grouping.attached == 1
     assert readjust(conn, grouping.touched_events, CFG) == 1
     assert _event(conn, title)[0] == 5
+
+
+def _adjustments(conn: store.Conn, title: str) -> object:
+    row = conn.execute(
+        "SELECT importance_adjustments FROM events WHERE title = %s", (title,)
+    ).fetchone()
+    assert row is not None
+    return row[0]
+
+
+@pytest.mark.db
+async def test_official_bonus_no_longer_turns_a_4_into_an_alert(conn: store.Conn) -> None:
+    """Cas réel du 10/12 : partenariat noté 4 par le LLM, source officielle, passé à 5."""
+    title = "OpenAI adds ChatGPT safeguards developed with Moonshot"
+    _group(conn, make_article(title, company="openai", source_type="official"))
+    await _triage(conn, FakeChat(triage_json(4)))
+    importance, llm_importance, *_ = _event(conn, title)
+    assert (llm_importance, importance) == (4, 4)  # pas de 5, donc pas d'alerte immédiate
+    assert _adjustments(conn, title) == ["official:+1", "bonus_cap:4"]
+
+
+@pytest.mark.db
+async def test_readjust_updates_the_recorded_adjustments(conn: store.Conn) -> None:
+    title = "OpenAI in talks to buy chip startup"
+    _group(conn, make_article(title, company="openai", url="https://a.example/1"))
+    await _triage(conn, FakeChat(triage_json(5, is_rumor=True)))
+    assert _adjustments(conn, title) == ["rumor_cap:3"]
+
+    second = make_article(title, company="openai", url="https://b.example/2")
+    ids = store.upsert_articles(conn, [second]).ids
+    grouping = group_articles(conn, [second], ids, FakeEmbedder(), DedupConfig(), now=NOW)
+    readjust(conn, grouping.touched_events, CFG)
+    assert _adjustments(conn, title) == []  # confirmée par une 2e source : plus de plafond

@@ -128,7 +128,8 @@ class Triage(BaseModel):
 
 - Si le JSON est invalide : un seul nouvel essai avec le message d'erreur, puis repli sur `importance=2, category="other"` et une ligne de journal.
 - **Barème d'importance** à mettre dans le prompt système, avec des exemples :
-  - **5** : nouveau modèle phare, chute de plus de 10 %, IPO, acquisition majeure, départ du CEO, panne générale de l'API, restriction d'export qui touche directement Nvidia.
+  - **5** : nouveau modèle phare, chute de plus de 10 %, IPO, acquisition majeure, annonce du départ du CEO, panne générale de l'API, restriction d'export qui touche directement Nvidia.
+  - Les suites d'un événement déjà connu (rémunération, réactions, détails) valent **3 au maximum** : le 5 est réservé à l'annonce elle-même (précisé en phase 3, avec deux exemples réels dans le prompt).
   - **4** : nouveau produit ou nouvelle fonctionnalité notable, changement de prix de l'API, gros contrat ou datacenter, procès important.
   - **3** : partenariat, déclaration d'un dirigeant, mise à jour notable.
   - **2** : article d'analyse, opinion, rumeur faible.
@@ -137,6 +138,8 @@ class Triage(BaseModel):
   - `is_rumor=True` avec une seule source : importance plafonnée à **3**.
   - Source `official` ou `filing` : +1 (maximum 5).
   - `source_count ≥ 5` dans les 24 h : +1 (maximum 5).
+  - **Les bonus ne mènent jamais à 5** (ajouté en phase 3) : ils plafonnent à 4 (`bonus_max_importance`). Un 5 vient de la note brute du LLM ou d'une règle.
+  - La note brute du LLM (`llm_importance`) et la liste des ajustements appliqués (`importance_adjustments`, par exemple `{official:+1, bonus_cap:4}`) sont enregistrées avec la note finale, pour analyser les erreurs de tri.
 - **Budget** : `MAX_LLM_CALLS_PER_RUN` (défaut 30). Au-delà, les événements restants seront traités à la prochaine exécution.
 
 ### 4.6 Sécurité : injection de prompt

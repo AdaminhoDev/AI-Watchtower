@@ -112,7 +112,10 @@ nous-mêmes pour la séance précédente s'en écarte de plus de 1 %, c'est elle
    résumé en français, rumeur ou non. La réponse est un JSON validé ; s'il est invalide après
    un second essai, l'événement reçoit l'importance 2.
 4. Le code ajuste ensuite l'importance : +1 si une source est officielle, +1 si au moins
-   5 sources en 24 h, et plafond à 3 pour une rumeur à source unique.
+   5 sources en 24 h, et plafond à 3 pour une rumeur à source unique. Les bonus ne
+   dépassent jamais 4 : une alerte immédiate (5) vient de la note du LLM lui-même ou d'une
+   règle. La note brute du LLM et les ajustements appliqués sont enregistrés
+   (`llm_importance`, `importance_adjustments`) pour analyser les erreurs de tri.
 5. Alerte immédiate pour une importance de 5 ; les importances 3 et 4 vont dans le résumé du
    jour.
 

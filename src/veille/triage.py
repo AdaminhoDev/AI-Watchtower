@@ -61,18 +61,26 @@ Tu es l'analyste d'un service de veille sur Nvidia, Anthropic et OpenAI. Pour un
 
 Barème d'importance :
 - 5 : nouveau modèle phare, chute de plus de 10 % de l'action, introduction en bourse, \
-acquisition majeure, départ du CEO, panne générale de l'API, restriction d'export qui touche \
-directement Nvidia.
+acquisition majeure, annonce du départ du CEO (démission, renvoi ou remplacement annoncés), \
+panne générale de l'API, restriction d'export qui touche directement Nvidia.
 - 4 : nouveau produit ou fonctionnalité notable, changement de prix de l'API, gros contrat ou \
 datacenter, procès important.
 - 3 : partenariat, déclaration d'un dirigeant, mise à jour notable.
 - 2 : article d'analyse, opinion, rumeur faible.
 - 1 : bruit, contenu marketing, sujet sans rapport.
 
+Les suites d'un événement déjà connu (rémunération, réactions, détails supplémentaires, \
+conséquences d'une annonce passée) valent 3 au maximum. Le 5 est réservé à l'annonce \
+elle-même.
+
 Exemples :
 - « OpenAI lance GPT-6, son nouveau modèle phare » → importance 5, category "product".
 - « Nvidia signe un contrat de 10 milliards de dollars pour un datacenter » → 4, "business".
 - « Anthropic s'associe à une banque pour déployer Claude » → 3, "business".
+- « Le salaire de Jensen Huang, PDG de Nvidia, est ramené à 1 $ et il renonce à des \
+millions de dollars d'actions » → 3, "people" : le CEO reste en poste, ce n'est pas un départ.
+- « OpenAI ajoute à ChatGPT des protections développées avec l'organisation Moonshot » → 3, \
+"business" : c'est un partenariat, pas un nouveau produit.
 - « Pourquoi Nvidia pourrait encore monter : notre analyse » → 2, "market".
 - « 10 astuces pour mieux utiliser ChatGPT » → 1, "other".
 
@@ -130,17 +138,37 @@ class EventFacts:
     source_types: frozenset[str]
 
 
+@dataclass(frozen=True)
+class Adjusted:
+    importance: int
+    adjustments: tuple[str, ...]  # dans l'ordre : 'official:+1', 'bonus_cap:4', 'rumor_cap:3'…
+
+
 def adjust_importance(
     llm_importance: int, is_rumor: bool, facts: EventFacts, cfg: TriageConfig
-) -> int:
-    importance = llm_importance
+) -> Adjusted:
+    """Note finale = note brute du LLM, plus les bonus, puis les plafonds.
+
+    Les bonus (source officielle, nombre de sources) ne mènent jamais au-delà de
+    `bonus_max_importance` (4) : un 5 vient de la note brute du LLM ou d'une règle.
+    """
+    adjustments: list[str] = []
+    bonus = 0
     if facts.source_types & set(cfg.official_bonus_types):
-        importance += 1
+        bonus += 1
+        adjustments.append("official:+1")
     if facts.recent_source_count >= cfg.many_sources_count:
-        importance += 1
-    if is_rumor and facts.source_count <= 1:
-        importance = min(importance, cfg.rumor_single_source_cap)
-    return max(1, min(5, importance))
+        bonus += 1
+        adjustments.append("many_sources:+1")
+    importance = min(5, llm_importance + bonus)
+    ceiling = max(llm_importance, cfg.bonus_max_importance)
+    if importance > ceiling:
+        importance = ceiling
+        adjustments.append(f"bonus_cap:{ceiling}")
+    if is_rumor and facts.source_count <= 1 and importance > cfg.rumor_single_source_cap:
+        importance = cfg.rumor_single_source_cap
+        adjustments.append(f"rumor_cap:{cfg.rumor_single_source_cap}")
+    return Adjusted(max(1, importance), tuple(adjustments))
 
 
 # --- Accès base -------------------------------------------------------------------------
@@ -250,18 +278,20 @@ def save_triage(
 ) -> int:
     with conn.transaction():
         facts = event_facts(conn, event_id, cfg)
-        importance = adjust_importance(result.importance, result.is_rumor, facts, cfg)
+        adjusted = adjust_importance(result.importance, result.is_rumor, facts, cfg)
+        importance = adjusted.importance
         conn.execute(
             """
             UPDATE events SET category = %s, llm_importance = %s, importance = %s,
-                              summary_fr = %s, is_rumor = %s, triggered_by = 'llm',
-                              triaged_at = %s
+                              importance_adjustments = %s, summary_fr = %s, is_rumor = %s,
+                              triggered_by = 'llm', triaged_at = %s
             WHERE id = %s
             """,
             (
                 result.category,
                 result.importance,
                 importance,
+                list(adjusted.adjustments),
                 result.summary_fr,
                 result.is_rumor,
                 now,
@@ -273,6 +303,7 @@ def save_triage(
         event_id=event_id,
         llm_importance=result.importance,
         importance=importance,
+        adjustments=list(adjusted.adjustments),
         category=result.category,
         reasoning=result.reasoning,
     )
@@ -283,12 +314,13 @@ def readjust(conn: Conn, event_ids: set[int], cfg: TriageConfig) -> int:
     """Réajuste l'importance des événements déjà triés dont le nombre de sources a changé.
 
     Pas de nouvel appel au LLM : on repart de son importance brute (`llm_importance`).
+    Les ajustements enregistrés sont mis à jour avec la note.
     Renvoie le nombre d'événements dont l'importance a changé.
     """
     changed = 0
     for event_id in sorted(event_ids):
         row = conn.execute(
-            "SELECT llm_importance, is_rumor, importance FROM events "
+            "SELECT llm_importance, is_rumor, importance, importance_adjustments FROM events "
             "WHERE id = %s AND triggered_by = 'llm' AND llm_importance IS NOT NULL",
             (event_id,),
         ).fetchone()
@@ -296,8 +328,13 @@ def readjust(conn: Conn, event_ids: set[int], cfg: TriageConfig) -> int:
             continue
         facts = event_facts(conn, event_id, cfg)
         new = adjust_importance(int(str(row[0])), bool(row[1]), facts, cfg)
-        if new != int(str(row[2])):
+        old_adjustments = tuple(row[3]) if isinstance(row[3], list) else None
+        importance_changed = new.importance != int(str(row[2]))
+        if importance_changed or new.adjustments != old_adjustments:
             with conn.transaction():
-                conn.execute("UPDATE events SET importance = %s WHERE id = %s", (new, event_id))
-            changed += 1
+                conn.execute(
+                    "UPDATE events SET importance = %s, importance_adjustments = %s WHERE id = %s",
+                    (new.importance, list(new.adjustments), event_id),
+                )
+        changed += importance_changed
     return changed
