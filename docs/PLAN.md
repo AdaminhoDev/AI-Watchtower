@@ -257,7 +257,7 @@ AI-Watchtower/
 ├── tests/
 │   └── fixtures/             # vrais exemples de flux RSS, réponses EDGAR et Finnhub enregistrées
 └── .github/workflows/
-    ├── run.yml               # collecte + tri + alertes + résumés dus (toutes les heures)
+    ├── run.yml               # collecte + tri + alertes + résumés dus (toutes les 30 min)
     └── ci.yml                # ruff + mypy + pytest à chaque push
 ```
 
@@ -298,6 +298,7 @@ AI-Watchtower/
 ### Phase 3 : déploiement gratuit
 - Créer la base Neon, activer pgvector, y appliquer les migrations.
 - Workflow `run.yml` (toutes les 30 min si le repo est public, toutes les heures sinon), avec `workflow_dispatch` pour pouvoir lancer à la main. Mettre le modèle fastembed en cache. Pas de `digest.yml` (modifié en phase 3) : les résumés partent pendant `run.yml` (voir 4.7).
+- **Déclenchement externe** (ajouté en phase 3) : le cron de GitHub s'est révélé trop peu fiable (3 exécutions en deux jours). cron-job.org appelle l'API `workflow_dispatch` toutes les 30 minutes, avec un jeton *fine-grained* limité à ce dépôt (Actions : lecture et écriture, avec une date d'expiration). Le cron de GitHub reste en secours.
 - Secrets dans GitHub Secrets : `DATABASE_URL`, `LLM_*`, `NTFY_TOPIC`, `FINNHUB_API_KEY`, etc.
 - Documenter dans le README la procédure complète de déploiement.
 - **Critère de fin** : une semaine de fonctionnement sans intervention, sans doublon, et des stats d'exécution consultables dans la table `runs`.

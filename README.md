@@ -11,7 +11,7 @@ Développé avec Claude Code, à partir d'un cahier des charges découpé en pha
 ([docs/PLAN.md](docs/PLAN.md)), avec une relecture et une validation à chaque étape.
 
 > Projet en cours de construction, phase par phase. État actuel : **phase 3** (déploiement
-> gratuit : exécution toutes les heures sur GitHub Actions, base Neon), en période de test.
+> gratuit : exécution toutes les 30 minutes sur GitHub Actions, base Neon), en période de test.
 
 ## Installation locale
 
@@ -150,12 +150,16 @@ résumés dus.
 
 ## Déploiement gratuit : GitHub Actions + Neon
 
-Le workflow [run.yml](.github/workflows/run.yml) lance `veille run` toutes les heures (à la
-minute 17 : GitHub retarde ou saute souvent les tâches planifiées à l'heure pile), puis
-`veille db prune`. Une seule exécution à la fois, 15 minutes au plus. Sur un dépôt privé,
-GitHub Actions offre 2 000 minutes par mois : une exécution par heure, c'est 720 exécutions,
-soit au plus 2 min 45 s chacune en moyenne (la facturation arrondit chaque job à la minute
-supérieure, et `ci.yml` puise dans le même budget).
+Le workflow [run.yml](.github/workflows/run.yml) lance `veille run`, puis `veille db prune`.
+Une seule exécution à la fois, 15 minutes au plus. Le dépôt étant public, les minutes de
+GitHub Actions sont illimitées.
+
+**Déclenchement** : le cron intégré à GitHub (`schedule`) n'est pas fiable. Sur ce dépôt, il
+ne s'est déclenché que 3 fois en deux jours au lieu de 48. Le déclenchement principal vient
+donc de [cron-job.org](https://cron-job.org) (service gratuit), qui appelle toutes les
+30 minutes l'API `workflow_dispatch` de GitHub (étape 5). Le cron de GitHub reste en place,
+une fois par heure, en secours. Une exécution en double n'a pas de conséquence : tout est
+idempotent, et les exécutions s'enchaînent au lieu de se superposer.
 
 ### 1. Base Neon
 
@@ -167,9 +171,9 @@ supérieure, et `ci.yml` puise dans le même budget).
      ~0,1 s par requête, donc des minutes facturées.
 3. *Compute* de la branche `main` : taille **0,25 CU** (minimum et maximum). La mise en veille
    après 5 minutes d'inactivité est imposée par l'offre gratuite (100 CU-heures par projet et
-   par mois, 1 Go de stockage). Une exécution par heure tient la base éveillée environ
-   8 minutes (durée de l'exécution plus 5 minutes avant la veille), soit
-   24 × 30 × 8 min × 0,25 CU ≈ **24 CU-heures par mois**.
+   par mois, 1 Go de stockage). Chaque exécution tient la base éveillée environ 7 minutes
+   (1 à 2 minutes de travail, plus 5 minutes avant la veille). Toutes les 30 minutes, cela
+   fait 48 × 30 × 7 min × 0,25 CU ≈ **42 CU-heures par mois**.
 4. *Connect* : rôle `neondb_owner`, base `neondb`, **« Connection pooling » désactivé**
    (connexion directe : hôte sans `-pooler`). Cliquer sur l'œil pour **afficher le mot de
    passe avant de copier** la chaîne (sinon elle contient des astérisques). Elle se termine par
@@ -225,8 +229,8 @@ erreurs de connexion Postgres ne contiennent pas le mot de passe.
 
 1. *Actions → Veille → Run workflow* (sans cocher *dry-run*). Sur une base vide, c'est
    l'**amorçage** : tout est enregistré, rien n'est notifié.
-2. Ensuite, le workflow tourne seul toutes les heures. L'option *dry-run* permet un essai à
-   la main : les alertes s'affichent dans le journal, et aucun résumé ne part.
+2. Ensuite, le workflow tourne seul (étape 5). L'option *dry-run* permet un essai à la
+   main : les alertes s'affichent dans le journal, et aucun résumé ne part.
 3. Ne plus lancer `veille run` sans `--dry-run` sur une base qui n'est pas celle du cloud : la
    base locale et Neon sont séparées, et les mêmes alertes partiraient deux fois.
 
@@ -251,6 +255,42 @@ WHERE n.kind = 'instant' GROUP BY e.title HAVING count(*) > 1;
 
 La consommation de minutes se lit dans *Settings → Billing and plans → Usage* (compte GitHub).
 
+### 5. Déclenchement toutes les 30 minutes (cron-job.org)
+
+**a. Jeton GitHub à portée minimale.** *Settings* du compte → *Developer settings →
+Personal access tokens → Fine-grained tokens → Generate new token* :
+
+| Champ | Valeur |
+|---|---|
+| Token name | `cron-job.org AI-Watchtower` |
+| Expiration | Date précise, par exemple dans 1 an (à noter dans un agenda) |
+| Repository access | *Only select repositories* → `AI-Watchtower` |
+| Permissions → Repository → **Actions** | **Read and write** (*Metadata : Read* est ajouté d'office) |
+
+Aucune autre permission. Ce jeton peut lancer, relancer ou annuler des exécutions de ce
+dépôt, mais il ne peut ni lire les secrets ni modifier le code. Copier le jeton (`github_pat_…`)
+au moment de sa création : GitHub ne l'affiche qu'une fois.
+
+**b. Tâche cron-job.org.** Créer un compte gratuit, puis *Create cronjob* :
+
+| Champ | Valeur |
+|---|---|
+| URL | `https://api.github.com/repos/AdaminhoDev/AI-Watchtower/actions/workflows/run.yml/dispatches` |
+| Planification | *Every 30 minutes* (ou personnalisée : minutes `2` et `32`, pour s'écarter du secours à la minute 17) |
+| Advanced → Request method | `POST` |
+| Advanced → Headers | `Accept: application/vnd.github+json`<br>`Authorization: Bearer github_pat_…`<br>`X-GitHub-Api-Version: 2022-11-28` |
+| Advanced → Request body | `{"ref":"main"}` |
+| Notifications | Activer l'e-mail en cas d'échec |
+
+**c. Vérifier.** Le bouton *Test run* de cron-job.org doit renvoyer **HTTP 204**. Une nouvelle
+exécution, déclenchée par *workflow_dispatch*, apparaît alors dans *Actions → Veille*. Un code
+401 signale un jeton invalide ou expiré, et un 403 ou un 404 une permission manquante ou une
+faute dans l'URL.
+
+**À l'expiration du jeton**, les appels échouent (401) et cron-job.org envoie un e-mail. Il
+suffit alors de régénérer le jeton (*Regenerate token*) et de remplacer l'en-tête
+`Authorization`. Entre-temps, le cron de secours de GitHub continue de tourner.
+
 ## Arrêter l'agent
 
 Les étapes vont de la plus courante (suspendre) à la plus définitive (supprimer les comptes).
@@ -259,12 +299,15 @@ Seule la première est nécessaire pour que l'agent cesse de tourner.
 ### 1. Suspendre l'exécution planifiée
 
 Dans l'onglet *Actions* du dépôt, sélectionner le workflow **Veille** (`run.yml`), puis
-*⋯ → Disable workflow*. Plus aucune exécution n'est lancée, mais la base, les secrets et la
-configuration restent intacts : *Enable workflow* relance l'agent à l'identique.
+*⋯ → Disable workflow*. Plus aucune exécution n'est lancée, ni par le cron de GitHub ni par
+cron-job.org (les appels sont alors refusés). La base, les secrets et la configuration
+restent intacts : *Enable workflow* relance l'agent à l'identique. Désactiver aussi la tâche
+sur cron-job.org, pour qu'elle n'échoue pas toutes les 30 minutes.
 
 Sur un dépôt public, GitHub désactive d'office les workflows planifiés après 60 jours sans
-activité dans le dépôt. Sur un dépôt privé, ils continuent de tourner jusqu'à leur
-désactivation manuelle.
+activité dans le dépôt (les exécutions lancées par cron-job.org ne comptent pas comme de
+l'activité). Sur un dépôt privé, ils continuent de tourner jusqu'à leur désactivation
+manuelle.
 
 ### 2. Révoquer les clés d'API
 
@@ -274,6 +317,7 @@ Une clé révoquée devient inutilisable, même si elle a été exposée par ail
 |---|---|
 | Groq | [console.groq.com](https://console.groq.com), *API Keys* : supprimer la clé |
 | Finnhub | Tableau de bord : régénérer la clé (l'ancienne cesse de fonctionner) |
+| GitHub (jeton cron-job.org) | *Developer settings → Fine-grained tokens* : supprimer le jeton `cron-job.org AI-Watchtower` |
 | GitHub | *Settings → Secrets and variables → Actions* : supprimer les secrets (`DATABASE_URL`, `LLM_API_KEY`, `FINNHUB_API_KEY`, `NTFY_TOPIC`, `HTTP_USER_AGENT`) et les variables |
 
 ### 3. Supprimer les données

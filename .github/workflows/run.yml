@@ -1,11 +1,15 @@
 name: Veille
 
-# Une exécution complète (collecte, règles, regroupement, tri LLM, alertes, puis résumés dus)
-# toutes les heures. Dépôt privé : 2 000 min/mois, donc une fois par heure au plus.
-# Minute décalée : GitHub retarde ou saute souvent les tâches planifiées à l'heure pile.
+# Une exécution complète (collecte, règles, regroupement, tri LLM, alertes, puis résumés dus).
+#
+# Déclenchement principal : cron-job.org appelle l'API workflow_dispatch toutes les 30 minutes
+# (procédure dans le README). Le cron de GitHub ne sert que de secours : sur ce dépôt, il ne
+# s'est déclenché que 3 fois en deux jours au lieu de 48. Dépôt public : minutes illimitées.
+# Une exécution en trop ne pose pas de problème : tout est idempotent, et `concurrency` les
+# enchaîne au lieu de les superposer.
 on:
   schedule:
-    - cron: "17 * * * *"
+    - cron: "17 * * * *"  # secours ; minute décalée, l'heure pile est la plus encombrée
   workflow_dispatch:
     inputs:
       dry_run:
