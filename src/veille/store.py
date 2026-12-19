@@ -166,7 +166,7 @@ class PendingAlert:
 def pending_alerts(
     conn: Conn, *, rule_min_importance: int, llm_min_importance: int, since: datetime
 ) -> list[PendingAlert]:
-    """Événements assez importants, récents, hors amorçage, et pas encore notifiés.
+    """Événements assez importants, récents, hors amorçage, non fusionnés, pas encore notifiés.
 
     Seuils distincts : une règle est fiable dès l'importance 4, le LLM seulement à 5.
     Liens : le lien principal, puis les autres sources, les plus officielles d'abord.
@@ -185,7 +185,7 @@ def pending_alerts(
                  NULL),
                e.is_rumor, e.triggered_by = 'llm'
         FROM events e
-        WHERE NOT e.bootstrap
+        WHERE NOT e.bootstrap AND e.merged_into IS NULL
           AND ((e.triggered_by LIKE 'rule:%%' AND e.importance >= %s)
                OR (e.triggered_by = 'llm' AND e.importance >= %s))
           AND e.first_seen >= %s

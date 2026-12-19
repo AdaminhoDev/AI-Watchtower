@@ -43,12 +43,16 @@ class Match:
 
 
 def nearest_event(conn: Conn, *, company: str, vector: Vector, since: datetime) -> Match | None:
-    """Événement récent le plus proche. Ceux de l'amorçage comptent : ils servent de référence."""
+    """Événement récent le plus proche. Ceux de l'amorçage comptent : ils servent de référence.
+
+    Un événement fusionné dans un autre (`merged_into`) n'est plus candidat.
+    """
     row = conn.execute(
         """
         SELECT id, 1 - (centroid <=> %(v)s::vector) AS similarity
         FROM events
         WHERE company = %(company)s AND last_seen >= %(since)s AND centroid IS NOT NULL
+          AND merged_into IS NULL
         ORDER BY centroid <=> %(v)s::vector
         LIMIT 1
         """,
@@ -59,7 +63,7 @@ def nearest_event(conn: Conn, *, company: str, vector: Vector, since: datetime) 
     return Match(event_id=int(str(row[0])), similarity=float(str(row[1])))
 
 
-def _refresh_event(conn: Conn, event_id: int, now: datetime) -> None:
+def refresh_event(conn: Conn, event_id: int, now: datetime) -> None:
     """Recalcule centroïde (moyenne des vecteurs) et nombre de sources de l'événement."""
     conn.execute(
         """
@@ -128,7 +132,7 @@ def group_articles(
             )
             stats.embedded += 1
             if rule_event is not None:  # déjà rattaché par une règle
-                _refresh_event(conn, rule_event, now)
+                refresh_event(conn, rule_event, now)
                 continue
             if article.source_type not in cfg.source_types:
                 continue  # dépôts SEC, releases : seulement les règles
@@ -138,7 +142,7 @@ def group_articles(
                     "UPDATE articles SET event_id = %s WHERE id = %s",
                     (match.event_id, article_id),
                 )
-                _refresh_event(conn, match.event_id, now)
+                refresh_event(conn, match.event_id, now)
                 stats.attached += 1
                 stats.touched_events.add(match.event_id)
             else:

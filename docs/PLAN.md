@@ -120,11 +120,19 @@ class Triage(BaseModel):
     company: Literal["nvidia", "anthropic", "openai", "multiple"]
     category: Literal["market", "product", "developer", "business",
                       "regulation", "people", "jobs", "other"]
+    news_type: Literal["announcement", "follow_up", "analysis"]   # ajouté après la phase 3
     importance: int = Field(ge=1, le=5)
     summary_fr: str = Field(max_length=400)   # résumé en français, 1 à 2 phrases
     is_rumor: bool
+    event_key: str = ""                       # ajouté après la phase 3, ex. "openai:gpt-6.3-astra:launch"
     reasoning: str = Field(max_length=300)    # pour le débogage, jamais envoyé
 ```
+
+- **Type de nouvelle et clé d'événement** (ajoutés au bilan de la phase 3, après deux faux 5 venus de la note brute du LLM et trois alertes pour la même sortie de modèle) :
+  - le type plafonne la note dans le code : une suite (`follow_up`) vaut **3** au plus, une analyse **2** au plus (`follow_up_max_importance`, `analysis_max_importance`). Ce plafond s'applique en dernier, après les bonus ;
+  - la clé a la forme `entreprise:sujet:action`, et le code la normalise (minuscules, ASCII, tirets). Le prompt donne au LLM les clés récentes de l'entreprise, avec leur titre, 30 au plus (`recent_keys_max`), pour qu'il reprenne la même pour le même fait ;
+  - deux événements de même entreprise et de même clé, à moins de 48 h d'écart (`key_merge_hours`), sont **fusionnés** au moment du tri, donc avant les alertes. Les articles rejoignent le plus ancien, qui reprend le nouveau tri s'il donne une note plus haute (ou la même, sur un fait confirmé alors qu'il n'était qu'une rumeur). L'événement fusionné reste en base (`merged_into`) pour la traçabilité, mais il n'est ni alerté, ni repris dans les résumés, ni candidat au regroupement ;
+  - les tournures « reportedly », « according to sources », « people familiar with the matter » signifient `is_rumor = true` (exemple dans le prompt).
 
 - Si le JSON est invalide : un seul nouvel essai avec le message d'erreur, puis repli sur `importance=2, category="other"` et une ligne de journal.
 - **Barème d'importance** à mettre dans le prompt système, avec des exemples :
@@ -139,6 +147,7 @@ class Triage(BaseModel):
   - Source `official` ou `filing` : +1 (maximum 5).
   - `source_count ≥ 5` dans les 24 h : +1 (maximum 5).
   - **Les bonus ne mènent jamais à 5** (ajouté en phase 3) : ils plafonnent à 4 (`bonus_max_importance`). Un 5 vient de la note brute du LLM ou d'une règle.
+  - Plafond selon le type de nouvelle (voir plus haut), appliqué en dernier.
   - La note brute du LLM (`llm_importance`) et la liste des ajustements appliqués (`importance_adjustments`, par exemple `{official:+1, bonus_cap:4}`) sont enregistrées avec la note finale, pour analyser les erreurs de tri.
 - **Budget** : `MAX_LLM_CALLS_PER_RUN` (défaut 30). Au-delà, les événements restants seront traités à la prochaine exécution.
 

@@ -108,15 +108,23 @@ nous-mêmes pour la séance précédente s'en écarte de plus de 1 %, c'est elle
 2. Il rejoint l'événement le plus proche de la même entreprise vu dans les 48 h (similarité
    cosinus ≥ 0,85, pgvector), sinon il en crée un. Dix articles sur la même annonce font donc
    un seul événement, et un seul appel au LLM.
-3. Chaque nouvel événement (hors règles) est trié par le LLM : catégorie, importance de 1 à 5,
-   résumé en français, rumeur ou non. La réponse est un JSON validé ; s'il est invalide après
-   un second essai, l'événement reçoit l'importance 2.
-4. Le code ajuste ensuite l'importance : +1 si une source est officielle, +1 si au moins
-   5 sources en 24 h, et plafond à 3 pour une rumeur à source unique. Les bonus ne
-   dépassent jamais 4 : une alerte immédiate (5) vient de la note du LLM lui-même ou d'une
-   règle. La note brute du LLM et les ajustements appliqués sont enregistrés
-   (`llm_importance`, `importance_adjustments`) pour analyser les erreurs de tri.
-5. Alerte immédiate pour une importance de 5 ; les importances 3 et 4 vont dans le résumé du
+3. Chaque nouvel événement (hors règles) est trié par le LLM : catégorie, type de nouvelle
+   (annonce, suite, analyse), importance de 1 à 5, résumé en français, rumeur ou non, et une
+   clé d'événement normalisée (`openai:gpt-6.3-astra:launch`). La réponse est un JSON
+   validé ; s'il est invalide après un second essai, l'événement reçoit l'importance 2.
+4. **Fusion par clé** : le LLM voit les 30 dernières clés de l'entreprise (avec leur titre)
+   et reprend la même pour le même fait. Deux événements de même clé à moins de 48 h d'écart
+   sont fusionnés : les articles rejoignent le plus ancien, qui reprend la note du nouveau si
+   elle est plus haute. L'événement fusionné reste en base (`merged_into`), mais n'est ni
+   alerté ni repris dans les résumés. Le 12/12, la sortie de GPT-6.3 avait donné trois
+   événements (titres trop différents pour les embeddings), donc trois alertes.
+5. Le code ajuste ensuite l'importance : +1 si une source est officielle, +1 si au moins
+   5 sources en 24 h, plafond à 3 pour une rumeur à source unique, puis plafond selon le type
+   (une suite vaut 3 au plus, une analyse 2 au plus). Les bonus ne dépassent jamais 4 : une
+   alerte immédiate (5) vient de la note du LLM lui-même ou d'une règle. La note brute du LLM
+   et les ajustements appliqués sont enregistrés (`llm_importance`, `importance_adjustments`)
+   pour analyser les erreurs de tri.
+6. Alerte immédiate pour une importance de 5 ; les importances 3 et 4 vont dans le résumé du
    jour.
 
 Entre 23 h et 7 h (heure de Paris), seules les alertes d'importance 5 partent ; les autres

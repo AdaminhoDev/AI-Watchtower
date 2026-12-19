@@ -67,7 +67,7 @@ def select_events(
         """
         SELECT id, company, importance, COALESCE(NULLIF(summary_fr, ''), title), is_rumor
         FROM events
-        WHERE NOT bootstrap AND importance BETWEEN %s AND %s
+        WHERE NOT bootstrap AND merged_into IS NULL AND importance BETWEEN %s AND %s
           AND COALESCE(triaged_at, first_seen) > %s AND COALESCE(triaged_at, first_seen) <= %s
         ORDER BY importance DESC, source_count DESC, first_seen DESC
         LIMIT %s

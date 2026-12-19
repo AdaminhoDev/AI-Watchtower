@@ -65,6 +65,7 @@ class RunStats:
     llm_calls: int = 0
     triaged: int = 0
     triage_fallbacks: int = 0
+    events_merged: int = 0  # fusionnés par clé d'événement
     untriaged_left: int = 0
     alerts_sent: int = 0
     alerts_failed: int = 0
@@ -88,6 +89,7 @@ class RunStats:
             "llm_calls": self.llm_calls,
             "triaged": self.triaged,
             "triage_fallbacks": self.triage_fallbacks,
+            "events_merged": self.events_merged,
             "untriaged_left": self.untriaged_left,
             "alerts_sent": self.alerts_sent,
             "alerts_failed": self.alerts_failed,
@@ -227,6 +229,7 @@ async def _triage(
     )
     stats.triaged = result.triaged
     stats.triage_fallbacks = result.fallbacks
+    stats.events_merged = result.merged
     stats.untriaged_left = result.remaining
     if result.failed:
         stats.error("triage", "appel LLM en échec, repris à la prochaine exécution")

@@ -193,6 +193,12 @@ class TriageConfig(_Section):
     rumor_single_source_cap: int = Field(default=3, ge=1, le=5)
     # Note maximale atteignable grâce aux bonus : un 5 ne vient que du LLM ou d'une règle.
     bonus_max_importance: int = Field(default=4, ge=1, le=5)
+    # Plafonds par type de nouvelle, appliqués en dernier (après les bonus).
+    follow_up_max_importance: int = Field(default=3, ge=1, le=5)
+    analysis_max_importance: int = Field(default=2, ge=1, le=5)
+    # Fusion par clé d'événement : même entreprise, même clé, à moins de N heures d'écart.
+    key_merge_hours: int = Field(default=48, ge=1)
+    recent_keys_max: int = Field(default=30, ge=0)  # clés récentes montrées au LLM
     official_bonus_types: list[SourceType] = Field(default_factory=_official_source_types)
     many_sources_count: int = Field(default=5, ge=2)  # source_count ≥ N en 24 h : +1
     many_sources_hours: int = Field(default=24, ge=1)

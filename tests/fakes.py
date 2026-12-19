@@ -63,6 +63,7 @@ def triage_json(importance: int = 3, *, is_rumor: bool = False, **kw: object) ->
     return {
         "company": "nvidia",
         "category": "business",
+        "news_type": "announcement",
         "importance": importance,
         "summary_fr": "Résumé de test.",
         "is_rumor": is_rumor,
