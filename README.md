@@ -142,10 +142,14 @@ déclenche pas d'alerte.
 Il n'y a pas de tâche planifiée à part : chaque `veille run`, après les alertes, envoie les
 résumés dus.
 
-- **Quotidien**, à partir de 8 h (Paris) : événements d'importance 3 et 4, regroupés par
-  entreprise, avec une introduction de deux phrases rédigée par le LLM.
+- **Quotidien**, à partir de 8 h (Paris) : jusqu'à 8 événements d'importance 3 et 4,
+  regroupés par entreprise, avec une introduction de deux phrases rédigée par le LLM, puis
+  « + N autres événements » s'il y en a davantage.
 - **Hebdo**, le dimanche à partir de 8 h : les 10 événements les plus importants et
   3 tendances. Si aucune exécution n'aboutit le dimanche, il part le lundi.
+- Sous chaque événement, son lien le plus officiel, en adresse brute (cliquable dans l'appli
+  ntfy, qui n'interprète pas le Markdown sur iOS), sans paramètres de suivi. Un message trop
+  long pour ntfy (plus de 4 096 octets) est raccourci par la fin.
 - La fenêtre court depuis le résumé précédent (au plus 48 h, ou 8 jours pour l'hebdo) : ni
   doublon ni trou si GitHub retarde une exécution.
 - La journée est tranchée à la première exécution après 8 h, pour qu'aucun résumé ne parte à

@@ -190,13 +190,19 @@ timeout_s = 60
 [digest]
 daily_min_importance = 3
 daily_max_importance = 4
-daily_max_items = 10               # doit tenir sur un écran de téléphone
+daily_max_items = 8                # au-delà : « + N autres événements »
 weekly_top = 10
 weekly_trends = 3
 send_hour = 8                      # pendant `veille run`, à partir de 8 h (Paris)
 daily_max_window_hours = 48        # depuis le quotidien précédent, au plus 48 h
 weekly_max_window_days = 8         # depuis l'hebdo précédent, au plus 8 jours
 calm_priority = 2                  # période vide : « Journée calme… », priorité basse, sans son
+# Liens affichés : un par événement (le plus officiel), sans ces paramètres de suivi.
+tracking_params = [
+  "utm_*", "fbclid", "gclid", "dclid", "msclkid", "yclid", "mc_cid", "mc_eid", "igshid",
+  "_hsenc", "_hsmi", "mkt_tok", "ref", "ref_src", "cmpid", "ncid", "guccounter",
+]
+max_message_bytes = 3800           # ntfy : 4 096 octets au plus, sinon pièce jointe
 
 # --- Surveillance (topic NTFY_ADMIN_TOPIC, facultatif) -----------------------------------
 [admin]

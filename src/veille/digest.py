@@ -21,6 +21,7 @@ réservé en base avant l'envoi, comme les alertes.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Literal
@@ -30,6 +31,7 @@ from pydantic import BaseModel, Field
 
 from veille.llm import LLM
 from veille.log import get_logger
+from veille.normalize import display_url
 from veille.notify import COMPANY_LABELS, Notification, Notifier, NotSentError, send_all
 from veille.rules import format_day_fr
 from veille.settings import DigestConfig, Settings
@@ -39,7 +41,7 @@ from veille.triage import neutralize
 log = get_logger("veille.digest")
 
 Kind = Literal["daily", "weekly"]
-LINE_CHARS = 140  # une ligne par événement : le quotidien doit tenir sur un écran de téléphone
+LINE_CHARS = 140  # texte d'un événement, avant son lien
 
 
 @dataclass(frozen=True)
@@ -49,6 +51,13 @@ class DigestEvent:
     importance: int
     text: str  # résumé en français, ou titre à défaut
     is_rumor: bool
+    link: str | None = None  # le plus officiel de ses articles, sans paramètres de suivi
+
+
+@dataclass(frozen=True)
+class Selection:
+    events: list[DigestEvent]
+    total: int  # événements éligibles, avant la limite
 
 
 def select_events(
@@ -59,39 +68,65 @@ def select_events(
     min_importance: int,
     max_importance: int,
     limit: int,
-) -> list[DigestEvent]:
-    """Événements triés dans `]since, until]`.
+    tracking_params: Sequence[str] = (),
+) -> Selection:
+    """Événements triés dans `]since, until]`, les `limit` plus importants.
 
     On compte à partir du tri (`triaged_at`) : un événement vu à 7 h 50 mais trié à 9 h,
     après le quotidien, partira dans le suivant au lieu d'être perdu.
+
+    Lien : l'article le plus officiel de l'événement (officiel, dépôt, statut, release,
+    presse, communauté), à défaut le lien principal de l'événement (événements de règle).
+    Le lien principal seul ne suffit pas : il vient du premier article, et le communiqué
+    officiel arrive parfois après la presse.
     """
     rows = conn.execute(
         """
-        SELECT id, company, importance, COALESCE(NULLIF(summary_fr, ''), title), is_rumor
-        FROM events
-        WHERE NOT bootstrap AND merged_into IS NULL AND importance BETWEEN %s AND %s
-          AND COALESCE(triaged_at, first_seen) > %s AND COALESCE(triaged_at, first_seen) <= %s
-        ORDER BY importance DESC, source_count DESC, first_seen DESC
+        SELECT e.id, e.company, e.importance, COALESCE(NULLIF(e.summary_fr, ''), e.title),
+               e.is_rumor,
+               COALESCE(
+                 (SELECT a.url FROM articles a WHERE a.event_id = e.id
+                  ORDER BY CASE a.source_type WHEN 'official' THEN 0 WHEN 'filing' THEN 1
+                             WHEN 'status' THEN 2 WHEN 'release' THEN 3 WHEN 'press' THEN 4
+                             ELSE 5 END,
+                           a.published_at NULLS LAST, a.id
+                  LIMIT 1),
+                 e.source_url),
+               count(*) OVER ()
+        FROM events e
+        WHERE NOT e.bootstrap AND e.merged_into IS NULL AND e.importance BETWEEN %s AND %s
+          AND COALESCE(e.triaged_at, e.first_seen) > %s
+          AND COALESCE(e.triaged_at, e.first_seen) <= %s
+        ORDER BY e.importance DESC, e.source_count DESC, e.first_seen DESC
         LIMIT %s
         """,
         (min_importance, max_importance, since, until, limit),
     ).fetchall()
-    return [
+    events = [
         DigestEvent(
             event_id=int(str(r[0])),
             company=str(r[1]),
             importance=int(str(r[2])),
             text=str(r[3] or ""),
             is_rumor=bool(r[4]),
+            link=display_url(str(r[5]), tracking_params) if r[5] else None,
         )
         for r in rows
     ]
+    return Selection(events=events, total=int(str(rows[0][6])) if rows else 0)
 
 
 def _line(event: DigestEvent) -> str:
+    """L'événement, puis son adresse brute sur sa propre ligne (cliquable dans l'appli ntfy ;
+    le Markdown n'est pas rendu sur iOS)."""
     text = event.text if len(event.text) <= LINE_CHARS else event.text[: LINE_CHARS - 1] + "…"
     rumor = " (rumeur)" if event.is_rumor else ""
-    return f"• [{event.importance}] {text}{rumor}"
+    line = f"• [{event.importance}] {text}{rumor}"
+    return f"{line}\n{event.link}" if event.link else line
+
+
+def more_line(more: int) -> str:
+    return f"+ {more} autre événement" if more == 1 else f"+ {more} autres événements"
 
 
 def render_by_company(events: list[DigestEvent]) -> str:
@@ -200,12 +235,14 @@ def week_number(key: str) -> int:
 
 
 def daily_notification(
-    events: list[DigestEvent], intro: str | None, now: datetime, tz: str
+    events: list[DigestEvent], intro: str | None, now: datetime, tz: str, *, more: int = 0
 ) -> Notification:
     day = format_day_fr(now.astimezone(ZoneInfo(tz)).date())
     body = render_by_company(events)
     if intro:
         body = f"{intro}\n\n{body}"
+    if more:
+        body += "\n\n" + more_line(more)
     return Notification(title=f"Veille du {day}", body=body, priority=3, tags=["newspaper"])
 
 
@@ -242,8 +279,12 @@ def alerts_sent_between(conn: Conn, since: datetime, until: datetime) -> int:
     return int(str(row[0])) if row else 0
 
 
-def weekly_notification(events: list[DigestEvent], trends: list[str], week: int) -> Notification:
+def weekly_notification(
+    events: list[DigestEvent], trends: list[str], week: int, *, more: int = 0
+) -> Notification:
     body = "Les plus importants :\n" + "\n".join(_line(e) for e in events)
+    if more:  # seulement si le message a dû être raccourci (taille limite de ntfy)
+        body += "\n" + more_line(more)
     if trends:
         body += "\n\nTendances :\n" + "\n".join(f"→ {t}" for t in trends)
     return Notification(
@@ -258,6 +299,7 @@ class DigestResult:
     events: int = 0
     sent: bool = False
     calm: bool = False  # période vide : message « calme » à la place du résumé
+    more: int = 0  # événements éligibles non affichés (« + N autres événements »)
     skipped: str | None = None  # raison, si rien n'est parti
 
     def as_dict(self) -> dict[str, object]:
@@ -266,6 +308,7 @@ class DigestResult:
             "events": self.events,
             "sent": self.sent,
             "calm": self.calm,
+            "more": self.more,
             "skipped": self.skipped,
         }
 
@@ -300,19 +343,21 @@ async def run_digest(
 
     since = window_start(conn, kind, now, cfg)
     if kind == "daily":
-        events = select_events(
+        selection = select_events(
             conn,
             since=since,
             until=now,
             min_importance=cfg.daily_min_importance,
             max_importance=cfg.daily_max_importance,
             limit=cfg.daily_max_items,
+            tracking_params=cfg.tracking_params,
         )
     else:
-        events = select_events(
+        selection = select_events(
             conn, since=since, until=now, min_importance=3, max_importance=5,
-            limit=cfg.weekly_top,
+            limit=cfg.weekly_top, tracking_params=cfg.tracking_params,
         )  # fmt: skip
+    events = selection.events
     result.events = len(events)
     if not events:
         if not calm:
@@ -342,11 +387,21 @@ async def run_digest(
         except Exception as exc:  # le résumé part quand même, sans la partie rédigée
             log.error("échec de la rédaction du résumé", kind=kind, error=repr(exc))
 
-    msg = (
-        daily_notification(events, intro, now, tz)
-        if kind == "daily"
-        else weekly_notification(events, trends, week_number(key))
-    )
+    # « + N autres » : au quotidien, tout ce qui dépasse la limite ; à l'hebdo (un classement),
+    # seulement ce que la taille limite d'un message ntfy oblige à retirer.
+    base_more = selection.total - len(events) if kind == "daily" else 0
+    shown = list(events)
+    while True:
+        more = base_more + len(events) - len(shown)
+        msg = (
+            daily_notification(shown, intro, now, tz, more=more)
+            if kind == "daily"
+            else weekly_notification(shown, trends, week_number(key), more=more)
+        )
+        if len(msg.body.encode("utf-8")) <= cfg.max_message_bytes or len(shown) <= 1:
+            break
+        shown.pop()  # le moins important
+    result.events, result.more = len(shown), more
     return await _deliver(conn, notifiers, msg, result, now=now, dry_run=dry_run)
 
 

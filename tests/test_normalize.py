@@ -5,8 +5,15 @@ from datetime import UTC, datetime
 import pytest
 
 from veille.models import RawItem
-from veille.normalize import Normalizer, canonical_url, html_to_text, truncate, url_hash
-from veille.settings import CompanyConfig
+from veille.normalize import (
+    Normalizer,
+    canonical_url,
+    display_url,
+    html_to_text,
+    truncate,
+    url_hash,
+)
+from veille.settings import DEFAULT_TRACKING_PARAMS, CompanyConfig
 
 
 @pytest.mark.parametrize(
@@ -94,3 +101,23 @@ def test_content_is_truncated() -> None:
     article = NORMALIZER.normalize(_raw("Nvidia news", "mot " * 100))
     assert article is not None and article.content is not None
     assert len(article.content) <= 51 and article.content.endswith("…")
+
+
+@pytest.mark.parametrize(
+    ("url", "expected"),
+    [
+        ("https://www.cnbc.com/2026/12/18/a.html?utm_source=x&__source=rss",
+         "https://www.cnbc.com/2026/12/18/a.html?__source=rss"),
+        ("https://openai.com/index/x?fbclid=abc&id=3&UTM_Medium=y#top",
+         "https://openai.com/index/x?id=3"),
+        ("https://news.ycombinator.com/item?id=123&ref=hn", "https://news.ycombinator.com/item?id=123"),
+        ("https://blogs.nvidia.com/", "https://blogs.nvidia.com/"),
+    ],
+)  # fmt: skip
+def test_display_url_drops_tracking_parameters(url: str, expected: str) -> None:
+    assert display_url(url, DEFAULT_TRACKING_PARAMS) == expected
+
+
+def test_display_url_does_not_change_the_hash_used_for_dedup() -> None:
+    # `canonical_url` ne retire que utm_* : l'empreinte des articles déjà en base ne bouge pas.
+    assert canonical_url("https://a.example/x?fbclid=1") == "https://a.example/x?fbclid=1"

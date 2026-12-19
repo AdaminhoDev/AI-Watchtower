@@ -10,7 +10,8 @@ from __future__ import annotations
 
 import hashlib
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
+from fnmatch import fnmatchcase
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from selectolax.lexbor import LexborHTMLParser
@@ -41,6 +42,25 @@ def canonical_url(url: str) -> str:
 
 def _is_tracking(param: str) -> bool:
     return param.lower().startswith("utm_")
+
+
+def display_url(url: str, tracking_params: Sequence[str]) -> str:
+    """Adresse à afficher dans une notification : sans paramètres de suivi ni ancre.
+
+    `tracking_params` : motifs de noms de paramètres (`utm_*`, `fbclid`…), sans casse.
+    Distinct de `canonical_url`, qui sert au calcul de `url_hash` : élargir celle-ci
+    changerait l'empreinte d'articles déjà en base, qui reviendraient comme nouveaux.
+    """
+    parts = urlsplit(url.strip())
+    patterns = [p.lower() for p in tracking_params]
+    query = urlencode(
+        [
+            (k, v)
+            for k, v in parse_qsl(parts.query, keep_blank_values=True)
+            if not any(fnmatchcase(k.lower(), pattern) for pattern in patterns)
+        ]
+    )
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, query, ""))
 
 
 def url_hash(canonical: str) -> str:

@@ -208,10 +208,16 @@ class TriageConfig(_Section):
     timeout_s: float = Field(default=60.0, gt=0)
 
 
+DEFAULT_TRACKING_PARAMS = (
+    "utm_*", "fbclid", "gclid", "dclid", "msclkid", "yclid", "mc_cid", "mc_eid", "igshid",
+    "_hsenc", "_hsmi", "mkt_tok", "ref", "ref_src", "cmpid", "ncid", "guccounter",
+)  # fmt: skip
+
+
 class DigestConfig(_Section):
     daily_min_importance: int = Field(default=3, ge=1, le=5)
     daily_max_importance: int = Field(default=4, ge=1, le=5)
-    daily_max_items: int = Field(default=10, ge=1)  # doit tenir sur un écran de téléphone
+    daily_max_items: int = Field(default=8, ge=1)  # au-delà : « + N autres événements »
     weekly_top: int = Field(default=10, ge=1)
     weekly_trends: int = Field(default=3, ge=1)
     # Envoi planifié (pendant `veille run`) : à partir de cette heure, heure de Paris.
@@ -221,6 +227,11 @@ class DigestConfig(_Section):
     weekly_max_window_days: int = Field(default=8, ge=7)
     # Période vide : message « calme », en priorité ntfy basse (2 : ni son ni vibration).
     calm_priority: int = Field(default=2, ge=1, le=5)
+    # Paramètres de suivi retirés des liens affichés (motifs, sans casse).
+    tracking_params: list[str] = Field(default_factory=lambda: list(DEFAULT_TRACKING_PARAMS))
+    # ntfy convertit en pièce jointe un message de plus de 4 096 octets (et APNs, pour
+    # l'iPhone, plafonne vers 4 Ko) : au-delà, les derniers événements passent dans « + N ».
+    max_message_bytes: int = Field(default=3800, ge=500, le=4096)
 
 
 class AdminConfig(_Section):

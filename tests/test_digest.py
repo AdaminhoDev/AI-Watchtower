@@ -243,7 +243,7 @@ async def test_daily_window_runs_from_the_previous_daily(conn: store.Conn) -> No
     assert "Trié après le quotidien d'hier." in msg.body and "Trié cette nuit." in msg.body
     assert "Déjà dans" not in msg.body  # 23 h de fenêtre, et pourtant ni doublon ni trou
     assert report["daily"] == {
-        "key": "daily:2026-12-09", "events": 2, "sent": True, "calm": False,
+        "key": "daily:2026-12-09", "events": 2, "sent": True, "calm": False, "more": 0,
         "skipped": None,
     }  # fmt: skip
     assert report["weekly"] == {"skipped": "pas dû"} and errors == []
@@ -359,3 +359,105 @@ async def test_manual_digest_of_an_empty_day_sends_nothing(conn: store.Conn) -> 
     recorder = Recorder()
     result = await run_digest("daily", conn, Settings(), [recorder], None, now=_paris(9, 8, 17))
     assert recorder.sent == [] and result.skipped == "aucun événement" and not result.calm
+
+
+# --- Liens et « + N autres » ----------------------------------------------------------
+
+
+def test_each_event_gets_its_raw_link_on_its_own_line() -> None:
+    events = [
+        DigestEvent(1, "openai", 4, "OpenAI baisse ses prix.", False, "https://openai.com/news/x"),
+        DigestEvent(2, "openai", 3, "Sans lien.", False),
+    ]
+    assert render_by_company(events).splitlines() == [
+        "OpenAI",
+        "• [4] OpenAI baisse ses prix.",
+        "https://openai.com/news/x",
+        "• [3] Sans lien.",
+    ]
+
+
+def _event_id(
+    conn: store.Conn,
+    company: str,
+    importance: int,
+    summary: str,
+    *,
+    source_url: str | None = None,
+    hours_ago: float = 2,
+    triggered_by: str = "llm",
+) -> int:
+    seen = NOW - timedelta(hours=hours_ago)
+    row = conn.execute(
+        """
+        INSERT INTO events (company, importance, summary_fr, title, triggered_by, source_url,
+                            first_seen, last_seen)
+        VALUES (%s, %s, %s, 'titre', %s, %s, %s, %s) RETURNING id
+        """,
+        (company, importance, summary, triggered_by, source_url, seen, seen),
+    ).fetchone()
+    assert row is not None
+    return int(str(row[0]))
+
+
+def _article(conn: store.Conn, event_id: int, url: str, source_type: str) -> None:
+    conn.execute(
+        """
+        INSERT INTO articles (url, url_hash, title, source, source_type, published_at, event_id)
+        VALUES (%s, md5(%s), 't', 'rss:test', %s, %s, %s)
+        """,
+        (url, url, source_type, NOW - timedelta(hours=3), event_id),
+    )  # fmt: skip
+
+
+@pytest.mark.db
+async def test_link_is_the_most_official_article_without_tracking(conn: store.Conn) -> None:
+    # La presse est arrivée d'abord (lien principal), le communiqué officiel ensuite.
+    press = "https://www.cnbc.com/2026/12/07/openai-prices.html"
+    launch = _event_id(conn, "openai", 4, "OpenAI baisse ses prix.", source_url=press)
+    _article(conn, launch, press, "press")
+    _article(conn, launch, "https://openai.com/index/new-prices?fbclid=abc&id=3", "official")
+    # Événement de règle, sans article : son lien principal.
+    _event_id(conn, "nvidia", 4, "NVDA +7,1 %.", source_url="https://finance.yahoo.com/quote/NVDA",
+              triggered_by="rule:price")  # fmt: skip
+    recorder, _ = await _digest(conn, "daily", None)
+    (msg,) = recorder.sent
+    lines = msg.body.splitlines()
+    assert lines[lines.index("• [4] OpenAI baisse ses prix.") + 1] == (
+        "https://openai.com/index/new-prices?id=3"
+    )
+    assert lines[lines.index("• [4] NVDA +7,1 %.") + 1] == "https://finance.yahoo.com/quote/NVDA"
+    assert press not in msg.body  # un seul lien par événement
+
+
+@pytest.mark.db
+async def test_daily_shows_8_events_then_the_count_of_the_others(conn: store.Conn) -> None:
+    for i in range(11):
+        _event_id(conn, "nvidia", 3, f"Événement {i}.", hours_ago=2 + i / 10)
+    recorder, result = await _digest(conn, "daily", None)
+    (msg,) = recorder.sent
+    assert msg.body.count("• [3]") == 8
+    assert msg.body.endswith("\n\n+ 3 autres événements")
+    assert (result.events, result.more) == (8, 3)
+
+
+@pytest.mark.db
+async def test_one_other_event_is_singular(conn: store.Conn) -> None:
+    for i in range(9):
+        _event_id(conn, "nvidia", 3, f"Événement {i}.")
+    recorder, _ = await _digest(conn, "daily", None)
+    assert recorder.sent[0].body.endswith("+ 1 autre événement")
+
+
+@pytest.mark.db
+async def test_digest_stays_under_the_ntfy_size_limit(conn: store.Conn) -> None:
+    """Dix événements avec un long résumé et une longue adresse dépasseraient 4 096 octets :
+    les moins importants passent dans « + N autres », le message reste un message."""
+    for i in range(10):
+        _event_id(conn, "anthropic", 5 - i % 2, "é" * 140 + f" {i}",
+                  source_url=f"https://example.com/{'x' * 300}/{i}")  # fmt: skip
+    recorder, result = await _digest(conn, "weekly", None)
+    (msg,) = recorder.sent
+    assert len(msg.body.encode("utf-8")) <= Settings().digest.max_message_bytes
+    assert 1 <= result.events < 10 and result.more == 10 - result.events
+    assert msg.body.endswith(f"+ {result.more} autres événements")
