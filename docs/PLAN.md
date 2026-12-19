@@ -120,7 +120,7 @@ class Triage(BaseModel):
     company: Literal["nvidia", "anthropic", "openai", "multiple"]
     category: Literal["market", "product", "developer", "business",
                       "regulation", "people", "jobs", "other"]
-    news_type: Literal["announcement", "follow_up", "analysis"]   # ajouté après la phase 3
+    news_type: Literal["announcement", "follow_up", "analysis", "unrelated"]   # ajouté après la phase 3
     importance: int = Field(ge=1, le=5)
     summary_fr: str = Field(max_length=400)   # résumé en français, 1 à 2 phrases
     is_rumor: bool
@@ -129,7 +129,7 @@ class Triage(BaseModel):
 ```
 
 - **Type de nouvelle et clé d'événement** (ajoutés au bilan de la phase 3, après deux faux 5 venus de la note brute du LLM et trois alertes pour la même sortie de modèle) :
-  - le type plafonne la note dans le code : une suite (`follow_up`) vaut **3** au plus, une analyse **2** au plus (`follow_up_max_importance`, `analysis_max_importance`). Ce plafond s'applique en dernier, après les bonus ;
+  - le type plafonne la note dans le code : une suite (`follow_up`) vaut **3** au plus, une analyse **2** au plus, un article sans rapport réel avec l'entreprise (`unrelated` : simple mention, autre société, outil tiers, opération promotionnelle) **1** (`follow_up_max_importance`, `analysis_max_importance`, `unrelated_max_importance`). Ce plafond s'applique en dernier, après les bonus ;
   - la clé a la forme `entreprise:sujet:action`, et le code la normalise (minuscules, ASCII, tirets). Le prompt donne au LLM les clés récentes de l'entreprise, avec leur titre, 30 au plus (`recent_keys_max`), pour qu'il reprenne la même pour le même fait ;
   - deux événements de même entreprise et de même clé, à moins de 48 h d'écart (`key_merge_hours`), sont **fusionnés** au moment du tri, donc avant les alertes. Les articles rejoignent le plus ancien, qui reprend le nouveau tri s'il donne une note plus haute (ou la même, sur un fait confirmé alors qu'il n'était qu'une rumeur). L'événement fusionné reste en base (`merged_into`) pour la traçabilité, mais il n'est ni alerté, ni repris dans les résumés, ni candidat au regroupement ;
   - les tournures « reportedly », « according to sources », « people familiar with the matter » signifient `is_rumor = true` (exemple dans le prompt).
@@ -144,7 +144,7 @@ class Triage(BaseModel):
   - **1** : bruit, contenu marketing, sujet sans rapport.
 - **Ajustements après le LLM** (dans le code, pas dans le prompt) :
   - `is_rumor=True` avec une seule source : importance plafonnée à **3**.
-  - Source `official` ou `filing` : +1 (maximum 5).
+  - Source `official` ou `filing` : +1 (maximum 5), **pour une annonce seulement** (précisé au bilan de la phase 3 : les essais et cas clients du blog des entreprises, notés 2 par le LLM, passaient à 3 et remplissaient le résumé). Les événements triés avant le type de nouvelle gardent le bonus.
   - `source_count ≥ 5` dans les 24 h : +1 (maximum 5).
   - **Les bonus ne mènent jamais à 5** (ajouté en phase 3) : ils plafonnent à 4 (`bonus_max_importance`). Un 5 vient de la note brute du LLM ou d'une règle.
   - Plafond selon le type de nouvelle (voir plus haut), appliqué en dernier.
@@ -330,6 +330,11 @@ Points laissés ouverts en phase 2, désormais tranchés (à ne pas rouvrir sans
 6. **Tri trop prudent ou non : à trancher par l'évaluation** (`veille eval`, ci-dessous), pas à l'intuition. L'erreur la plus grave serait une vraie annonce classée « suite », donc plafonnée à 3 (trace : `type_cap` dans `importance_adjustments`). Les règles couvrent les dépôts SEC et les cours, mais pas un lancement de modèle ni un départ de dirigeant.
 
 Toujours à surveiller : un 4 du LLM avec source officielle ne passe pas à 5 (plafond des bonus). Aucun cas pendant la semaine de test.
+
+Décidé ensuite, à la relecture des résumés de la semaine (estimation manuelle, sans rejeu LLM : le quota de Groq est de 100 requêtes par jour, partagé avec la production) :
+- **bonus officiel réservé aux annonces** : une quinzaine d'essais, d'articles d'ingénierie et de cas clients du blog d'OpenAI, notés 2 par le LLM, passaient à 3 ou 4 ;
+- **type `unrelated`, plafonné à 1** : des articles sans rapport réel, notés 4, étaient entrés dans le résumé (SynthID de Google et contrats à terme de Coinbase classés Nvidia, un outil tiers de Hacker News, l'opération NORAD d'OpenAI) ;
+- le quotidien de la semaine comptait de 2 à 16 événements éligibles (10 au plus affichés). Avec la fusion par clé, les plafonds et ces deux règles, l'estimation tombe à 1 à 12 par jour.
 
 **Prochaine étape : `veille eval`, version minimale** (objectif : clore le projet avant Noël). L'utilisateur note lui-même des événements triés, et le programme compare avec le tri. Deux échantillons, aux résultats calculés séparément :
 - environ **20 événements tirés au hasard**, pour le taux d'accord global ;

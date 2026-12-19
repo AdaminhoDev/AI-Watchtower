@@ -196,6 +196,7 @@ class TriageConfig(_Section):
     # Plafonds par type de nouvelle, appliqués en dernier (après les bonus).
     follow_up_max_importance: int = Field(default=3, ge=1, le=5)
     analysis_max_importance: int = Field(default=2, ge=1, le=5)
+    unrelated_max_importance: int = Field(default=1, ge=1, le=5)  # sans rapport réel
     # Fusion par clé d'événement : même entreprise, même clé, à moins de N heures d'écart.
     key_merge_hours: int = Field(default=48, ge=1)
     recent_keys_max: int = Field(default=30, ge=0)  # clés récentes montrées au LLM

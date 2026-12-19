@@ -268,8 +268,14 @@ async def test_readjust_updates_the_recorded_adjustments(conn: store.Conn) -> No
         (5, "follow_up", {"press"}, 3, ("type_cap:3",)),
         (2, "follow_up", {"press"}, 2, ()),  # sous le plafond : rien à faire
         (5, "analysis", {"press"}, 2, ("type_cap:2",)),
-        # Le plafond du type passe après les bonus : une analyse officielle reste à 2.
-        (2, "analysis", {"official"}, 2, ("official:+1", "type_cap:2")),
+        # Bonus officiel réservé aux annonces : un essai ou un cas client du blog reste à 2.
+        (2, "analysis", {"official"}, 2, ()),
+        (2, "follow_up", {"official"}, 2, ()),
+        (3, "announcement", {"official"}, 4, ("official:+1",)),
+        (5, "analysis", {"official"}, 2, ("type_cap:2",)),
+        (4, "unrelated", {"press"}, 1, ("type_cap:1",)),
+        (4, "unrelated", {"official"}, 1, ("type_cap:1",)),
+        (3, None, {"official"}, 4, ("official:+1",)),  # trié avant le type : bonus inchangé
         (5, None, {"press"}, 5, ()),  # trié avant la migration 005 : pas de plafond
     ],
 )  # fmt: skip
@@ -320,7 +326,8 @@ def test_prompt_explains_types_rumor_wording_and_keys() -> None:
         '"news_type"', '"event_key"', "reportedly", "according to sources",
         "people familiar with the matter", "Dynamic Weird Machine Programming",
         "The unfolding Jensen Huang scandal: a timeline", "How Mozilla used GPT-6 Cyber",
-        "surveillance machine", "openai:gpt-6.3-astra:launch",
+        "surveillance machine", "openai:gpt-6.3-astra:launch", '"unrelated"',
+        "SynthID", "Coinbase launches stock perpetual futures", "Swarmholler", "NORAD",
     ):  # fmt: skip
         assert text in SYSTEM_PROMPT, text
 
@@ -348,13 +355,13 @@ def _row(conn: store.Conn, sql: str, *params: object) -> tuple[object, ...]:
     return row
 
 
-# Cas réels de la semaine du 12 au 19/12 : la note brute du LLM était 5 et l'alerte est
-# partie. Avec le type de nouvelle (ou la rumeur), le code les ramène sous le seuil d'alerte.
+# Cas réels de la semaine du 12 au 19/12, trop bien notés : des 5 partis en alerte et des 4
+# « sans rapport » dans le résumé. Avec le type (ou la rumeur), le code les ramène plus bas.
 REAL_CASES = [
     pytest.param(
         "Dynamic Weird Machine Programming", "openai", "official",
         triage_json(5, company="openai", category="developer", news_type="analysis"),
-        2, ["official:+1", "type_cap:2"], id="147-article-de-recherche",
+        2, ["type_cap:2"], id="147-article-de-recherche",
     ),
     pytest.param(
         "The unfolding Jensen Huang scandal: a timeline", "nvidia", "press",
@@ -369,12 +376,34 @@ REAL_CASES = [
     pytest.param(
         "How Mozilla used GPT-6 Cyber to find 146 Firefox bugs", "openai", "official",
         triage_json(5, company="openai", category="product", news_type="follow_up"),
-        3, ["official:+1", "type_cap:3"], id="100-cas-usage-mozilla",
+        3, ["type_cap:3"], id="100-cas-usage-mozilla",
     ),
     pytest.param(
         "Nvidia reportedly pauses AI chip shipments to China", "nvidia", "press",
         triage_json(5, category="regulation", is_rumor=True),
         3, ["rumor_cap:3"], id="142-reportedly",
+    ),
+    # Sans rapport réel avec l'entreprise : notés 4 par le LLM pendant la semaine de test.
+    pytest.param(
+        "Google's SynthID Detector is checking for C2PA metadata now", "nvidia", "press",
+        triage_json(4, category="other", news_type="unrelated"),
+        1, ["type_cap:1"], id="103-synthid-google",
+    ),
+    pytest.param(
+        "Coinbase launches stock perpetual futures for U.S. customers in push toward "
+        "round-the-clock trading", "nvidia", "press",
+        triage_json(4, category="other", news_type="unrelated"),
+        1, ["type_cap:1"], id="152-coinbase",
+    ),
+    pytest.param(
+        "Swarmholler: Search Anna's Archive and other book and paper catalogs offline", "openai",
+        "community", triage_json(4, company="openai", category="other", news_type="unrelated"),
+        1, ["type_cap:1"], id="263-outil-tiers-hn",
+    ),
+    pytest.param(
+        "OpenAI and NORAD bring more holiday magic to NORAD Tracks Santa", "openai", "official",
+        triage_json(4, company="openai", category="other", news_type="unrelated"),
+        1, ["type_cap:1"], id="119-norad",
     ),
 ]  # fmt: skip
 
@@ -383,7 +412,7 @@ REAL_CASES = [
 @pytest.mark.parametrize(
     ("title", "company", "source_type", "llm_output", "expected", "adjustments"), REAL_CASES
 )
-async def test_real_false_5s_no_longer_alert(
+async def test_real_overrated_cases_are_capped(
     conn: store.Conn,
     title: str,
     company: Company,
@@ -395,7 +424,7 @@ async def test_real_false_5s_no_longer_alert(
     _group(conn, make_article(title, company=company, source_type=source_type))
     await _triage(conn, FakeChat(llm_output))
     importance, llm_importance, *_ = _event(conn, title)
-    assert (llm_importance, importance) == (5, expected)
+    assert (llm_importance, importance) == (llm_output["importance"], expected)
     assert _adjustments(conn, title) == adjustments
     assert _alerts(conn) == []
 
