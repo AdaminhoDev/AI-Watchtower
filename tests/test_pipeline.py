@@ -6,12 +6,13 @@ Critère de fin de la phase 1 : deux exécutions consécutives n'envoient aucun 
 from __future__ import annotations
 
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import psycopg
 import pytest
 import respx
+from psycopg.types.json import Jsonb
 
 from tests.conftest import fixture_bytes
 from tests.fakes import FakeChat, FakeEmbedder, triage_json
@@ -253,6 +254,27 @@ async def test_without_finnhub_key_prices_are_skipped_not_fatal(conn: Conn) -> N
     assert any("FINNHUB_API_KEY" in e for e in stats.errors)
     assert len(recorder.sent) == 4  # les 8-K et le S-1 partent quand même
     assert json.dumps(stats.as_dict())  # les stats restent sérialisables
+
+
+@respx.mock
+async def test_repeated_failures_are_reported_to_the_admin(conn: Conn) -> None:
+    for hours in (2, 1):  # deux exécutions précédentes en erreur
+        conn.execute(
+            "INSERT INTO runs (started_at, finished_at, stats) VALUES (%s, %s, %s)",
+            (NOW - timedelta(hours=hours), NOW - timedelta(hours=hours) + timedelta(minutes=2),
+             Jsonb({"errors": ["prices: FINNHUB_API_KEY manquant"]})),
+        )  # fmt: skip
+    _mock_sources()
+    settings = _settings().model_copy(update={"finnhub_api_key": None})
+    admin = Recorder()
+    async with httpx.AsyncClient() as client:
+        stats = await pipeline.run_once(
+            settings, conn, [Recorder()], client=client, embedder=None, llm=None, now=NOW,
+            bootstrap=False, digests=False, admin=admin,
+        )  # fmt: skip
+    assert [k.split(":")[1] for k in stats.admin_alerts] == ["repeated_failures"]
+    (msg,) = admin.sent
+    assert msg.body.startswith("3 exécutions en échec d'affilée. Dernière erreur : ")
 
 
 # --- Phase 2 : amorçage, regroupement, tri LLM, heures calmes ------------------------------

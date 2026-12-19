@@ -14,7 +14,13 @@ from veille import db, digest, pipeline
 from veille.embeddings import FastEmbedder
 from veille.llm import LLM, LLMNotConfiguredError, build_llm
 from veille.log import configure_logging, get_logger
-from veille.notify import Notification, Notifier, NotifierConfigError, build_notifiers
+from veille.notify import (
+    Notification,
+    Notifier,
+    NotifierConfigError,
+    build_admin_notifier,
+    build_notifiers,
+)
 from veille.settings import Settings, get_settings
 
 app = typer.Typer(help="Agent de veille : Nvidia, Anthropic, OpenAI.", no_args_is_help=True)
@@ -91,6 +97,7 @@ def run(
                     now=datetime.now(UTC),
                     dry_run=dry_run,
                     bootstrap=bootstrap,
+                    admin=build_admin_notifier(settings, dry_run=dry_run),
                 )
 
     asyncio.run(_run())

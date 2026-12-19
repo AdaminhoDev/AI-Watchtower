@@ -243,7 +243,7 @@ async def test_daily_window_runs_from_the_previous_daily(conn: store.Conn) -> No
     assert "Trié après le quotidien d'hier." in msg.body and "Trié cette nuit." in msg.body
     assert "Déjà dans" not in msg.body  # 23 h de fenêtre, et pourtant ni doublon ni trou
     assert report["daily"] == {
-        "key": "daily:2026-12-09", "events": 2, "sent": True, "marked_done": False,
+        "key": "daily:2026-12-09", "events": 2, "sent": True, "calm": False,
         "skipped": None,
     }  # fmt: skip
     assert report["weekly"] == {"skipped": "pas dû"} and errors == []
@@ -267,9 +267,10 @@ async def test_daily_window_is_capped_at_48h(conn: store.Conn) -> None:
 async def test_empty_day_is_settled_at_the_first_run_after_8am(conn: store.Conn) -> None:
     _event_at(conn, 2, "Rien d'important.", _paris(9, 3, 0))
     recorder, report, _ = await _scheduled(conn, _paris(9, 8, 17))
-    assert recorder.sent == []
-    assert report["daily"]["marked_done"] is True
-    assert report["daily"]["skipped"] == "aucun événement"
+    (calm,) = recorder.sent  # un court message, sans son, au lieu du silence
+    assert calm.body == "Journée calme : rien d'important chez Nvidia, Anthropic et OpenAI."
+    assert calm.priority == 2 and calm.title.startswith("Veille du ")
+    assert report["daily"]["calm"] is True and report["daily"]["sent"] is True
 
     # Un événement arrive l'après-midi : pas de résumé à 15 h, il partira demain.
     _event_at(conn, 4, "Annonce de l'après-midi.", _paris(9, 14, 30))
@@ -284,18 +285,20 @@ async def test_empty_day_is_settled_at_the_first_run_after_8am(conn: store.Conn)
 async def test_weekly_on_sunday_then_nothing_on_monday(conn: store.Conn) -> None:
     _event_at(conn, 5, "Grosse annonce de la semaine.", _paris(10, 12, 0))
     recorder, report, _ = await _scheduled(conn, _paris(13, 8, 17))
-    assert [m.title for m in recorder.sent] == ["Veille de la semaine 50"]  # 5 : pas au quotidien
-    assert report["weekly"]["sent"] is True and report["daily"]["marked_done"] is True
+    digests = [m.title for m in recorder.sent if m.priority == 3]
+    assert digests == ["Veille de la semaine 50"]  # 5 : pas au quotidien
+    assert report["weekly"]["sent"] is True and report["daily"]["calm"] is True
 
     recorder, report, _ = await _scheduled(conn, _paris(14, 8, 17))
-    assert recorder.sent == [] and report["weekly"]["skipped"] == "déjà envoyé"
+    assert [m.priority for m in recorder.sent] == [2]  # seul le quotidien « calme » du lundi
+    assert report["weekly"]["skipped"] == "déjà envoyé"
 
 
 @pytest.mark.db
 async def test_weekly_missed_on_sunday_is_caught_up_on_monday(conn: store.Conn) -> None:
     _event_at(conn, 5, "Grosse annonce de la semaine.", _paris(10, 12, 0))
     recorder, report, _ = await _scheduled(conn, _paris(14, 9, 17))  # aucune exécution dimanche
-    assert [m.title for m in recorder.sent] == ["Veille de la semaine 50"]
+    assert [m.title for m in recorder.sent if m.priority == 3] == ["Veille de la semaine 50"]
     assert report["weekly"]["key"] == "weekly:2026-W50"
 
 
@@ -310,3 +313,49 @@ async def test_a_failing_digest_is_reported_not_raised(
     _, report, errors = await _scheduled(conn, _paris(13, 8, 17))
     assert report["daily"]["skipped"] == "erreur" and report["weekly"]["skipped"] == "erreur"
     assert len(errors) == 2 and "panne" in errors[0]
+
+
+@pytest.mark.db
+async def test_calm_day_after_an_alert_says_nothing_else(conn: store.Conn) -> None:
+    """« Rien d'important » serait faux si une alerte est partie pendant la période."""
+    with conn.transaction():
+        store.claim_notification(
+            conn, kind="instant", event_id=None, dedup_key="instant:event:1",
+            sent_at=_paris(9, 7, 32),
+        )  # fmt: skip
+    recorder, report, _ = await _scheduled(conn, _paris(9, 8, 17))
+    (calm,) = recorder.sent
+    assert calm.body == "Rien d'autre à signaler en dehors des alertes déjà envoyées."
+    assert report["daily"]["calm"] is True
+
+
+@pytest.mark.db
+async def test_calm_week(conn: store.Conn) -> None:
+    recorder, report, _ = await _scheduled(conn, _paris(13, 8, 17))  # dimanche, rien du tout
+    bodies = {m.title: m.body for m in recorder.sent}
+    assert bodies["Veille de la semaine 50"] == (
+        "Semaine calme : rien d'important chez Nvidia, Anthropic et OpenAI."
+    )
+    assert all(m.priority == 2 for m in recorder.sent)
+    assert report["weekly"]["calm"] is True
+
+
+@pytest.mark.db
+async def test_calm_message_is_retried_if_no_channel_accepts(conn: store.Conn) -> None:
+    class Down:
+        name = "down"
+
+        async def send(self, msg: Notification) -> None:
+            raise RuntimeError("ntfy injoignable")
+
+    report, _ = await scheduled_digests(conn, Settings(), [Down()], None, now=_paris(9, 8, 17))
+    assert report["daily"]["sent"] is False
+    recorder, report, _ = await _scheduled(conn, _paris(9, 8, 47))
+    assert len(recorder.sent) == 1 and report["daily"]["calm"] is True
+
+
+@pytest.mark.db
+async def test_manual_digest_of_an_empty_day_sends_nothing(conn: store.Conn) -> None:
+    recorder = Recorder()
+    result = await run_digest("daily", conn, Settings(), [recorder], None, now=_paris(9, 8, 17))
+    assert recorder.sent == [] and result.skipped == "aucun événement" and not result.calm

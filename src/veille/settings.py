@@ -218,6 +218,17 @@ class DigestConfig(_Section):
     # Fenêtre : depuis le résumé précédent du même type, au plus ceci.
     daily_max_window_hours: int = Field(default=48, ge=24)
     weekly_max_window_days: int = Field(default=8, ge=7)
+    # Période vide : message « calme », en priorité ntfy basse (2 : ni son ni vibration).
+    calm_priority: int = Field(default=2, ge=1, le=5)
+
+
+class AdminConfig(_Section):
+    """Surveillance de l'agent : seuils au-delà desquels l'administrateur est prévenu."""
+
+    min_runs_24h: int = Field(default=36, ge=1)  # ~75 % des 48 exécutions attendues
+    max_consecutive_failed_runs: int = Field(default=3, ge=1)
+    # Une exécution non terminée après ce délai est comptée en échec (le job dure 15 min au plus).
+    unfinished_after_minutes: int = Field(default=20, ge=1)
 
 
 class Settings(BaseSettings):
@@ -233,6 +244,8 @@ class Settings(BaseSettings):
     ntfy_server: str = "https://ntfy.sh"
     ntfy_topic: str | None = None
     ntfy_token: SecretStr | None = None
+    # Topic de l'administrateur : seulement les anomalies (facultatif, sans lui : pas de contrôle).
+    ntfy_admin_topic: str | None = None
     http_user_agent: str = "ai-watchtower/0.1"
     finnhub_api_key: SecretStr | None = None
     github_token: SecretStr | None = None  # optionnel : relève la limite de l'API GitHub
@@ -253,6 +266,7 @@ class Settings(BaseSettings):
     dedup: DedupConfig = Field(default_factory=DedupConfig)
     triage: TriageConfig = Field(default_factory=TriageConfig)
     digest: DigestConfig = Field(default_factory=DigestConfig)
+    admin: AdminConfig = Field(default_factory=AdminConfig)
 
     @classmethod
     def settings_customise_sources(

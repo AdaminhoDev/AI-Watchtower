@@ -195,3 +195,10 @@ weekly_trends = 3
 send_hour = 8                      # pendant `veille run`, à partir de 8 h (Paris)
 daily_max_window_hours = 48        # depuis le quotidien précédent, au plus 48 h
 weekly_max_window_days = 8         # depuis l'hebdo précédent, au plus 8 jours
+calm_priority = 2                  # période vide : « Journée calme… », priorité basse, sans son
+
+# --- Surveillance (topic NTFY_ADMIN_TOPIC, facultatif) -----------------------------------
+[admin]
+min_runs_24h = 36                  # moins d'exécutions sur 24 h glissantes : anomalie
+max_consecutive_failed_runs = 3    # exécutions en échec d'affilée (erreurs ou interrompues)
+unfinished_after_minutes = 20      # non terminée après ce délai : comptée en échec

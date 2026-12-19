@@ -36,6 +36,7 @@ from veille.collectors.rss import RssCollector
 from veille.dedup import group_articles
 from veille.digest import scheduled_digests
 from veille.embeddings import Embedder
+from veille.health import RunSummary, check_health
 from veille.http import Http
 from veille.llm import LLM
 from veille.log import get_logger
@@ -66,6 +67,7 @@ class RunStats:
     triaged: int = 0
     triage_fallbacks: int = 0
     events_merged: int = 0  # fusionnés par clé d'événement
+    admin_alerts: list[str] = field(default_factory=list)  # anomalies signalées
     untriaged_left: int = 0
     alerts_sent: int = 0
     alerts_failed: int = 0
@@ -90,6 +92,7 @@ class RunStats:
             "triaged": self.triaged,
             "triage_fallbacks": self.triage_fallbacks,
             "events_merged": self.events_merged,
+            "admin_alerts": self.admin_alerts,
             "untriaged_left": self.untriaged_left,
             "alerts_sent": self.alerts_sent,
             "alerts_failed": self.alerts_failed,
@@ -247,11 +250,13 @@ async def run_once(
     dry_run: bool = False,
     bootstrap: bool | None = None,
     digests: bool = True,
+    admin: Notifier | None = None,
 ) -> RunStats:
     """Une exécution complète. `conn` doit être en autocommit (voir `store`).
 
     `bootstrap=None` : amorçage automatique si aucune exécution précédente n'a abouti.
     `digests=False` : pas de résumé planifié (tests des alertes seules).
+    `admin` : canal de l'administrateur ; s'il est donné, contrôle des anomalies à la fin.
     """
     stats = RunStats(dry_run=dry_run)
     run_id = store.start_run(conn, now)
@@ -350,6 +355,22 @@ async def run_once(
         )
         stats.errors += digest_errors
     stats.llm_calls = llm.calls if llm is not None else 0
+
+    # 7. Surveillance : trop peu d'exécutions, échecs répétés (jamais en dry-run).
+    if admin is not None and not dry_run:
+        try:
+            stats.admin_alerts = await check_health(
+                conn,
+                admin,
+                current=RunSummary(started_at=now, finished=True, errors=tuple(stats.errors)),
+                current_run_id=run_id,
+                now=now,
+                cfg=settings.admin,
+                timezone=settings.notify.timezone,
+            )
+        except Exception as exc:
+            log.error("échec du contrôle des anomalies", error=repr(exc))
+            stats.error("health", exc)
 
     store.finish_run(conn, run_id, datetime.now(now.tzinfo), stats.as_dict())
     log.info("exécution terminée", run_id=run_id, **stats.as_dict())

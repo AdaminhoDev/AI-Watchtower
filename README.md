@@ -147,10 +147,26 @@ résumés dus.
   3 tendances. Si aucune exécution n'aboutit le dimanche, il part le lundi.
 - La fenêtre court depuis le résumé précédent (au plus 48 h, ou 8 jours pour l'hebdo) : ni
   doublon ni trou si GitHub retarde une exécution.
-- La journée est tranchée à la première exécution après 8 h : une journée vide est marquée
-  faite, sans notification, pour qu'aucun résumé ne parte à 15 h.
+- La journée est tranchée à la première exécution après 8 h, pour qu'aucun résumé ne parte à
+  15 h. Une journée vide donne un court message de faible priorité, sans son : « Journée
+  calme : rien d'important chez Nvidia, Anthropic et OpenAI. », ou « Rien d'autre à signaler
+  en dehors des alertes déjà envoyées. » si une alerte est partie entre-temps. C'est aussi la
+  preuve que l'agent tourne. Même principe pour l'hebdo (« Semaine calme »).
 - Un résumé en échec n'interrompt pas l'exécution ; il est retenté à la suivante. Le compte
   rendu est enregistré dans `runs.stats` (`digests`).
+
+## Surveillance
+
+Un second topic ntfy, `NTFY_ADMIN_TOPIC` (facultatif), est réservé à l'administrateur. Il ne
+reçoit un message qu'en cas d'anomalie, constatée à la fin de chaque `veille run` :
+
+- moins de 36 exécutions sur 24 h glissantes (48 attendues) ;
+- 3 exécutions en échec d'affilée (avec des erreurs, ou interrompues), avec la dernière
+  erreur.
+
+Les seuils sont dans `config.toml` (section `[admin]`). Au plus un message par anomalie et par
+jour. Si plus rien ne tourne, ce contrôle ne tourne pas non plus : c'est alors l'absence du
+message quotidien qui alerte (et GitHub envoie un e-mail quand un workflow échoue).
 
 ## Configuration
 
@@ -221,6 +237,7 @@ Onglet **Secrets** :
 | `LLM_API_KEY` | Clé du fournisseur LLM (Groq) |
 | `HTTP_USER_AGENT` | `ai-watchtower/0.1 (contact: vous@exemple.com)` : contient un e-mail, donc en secret |
 | `NTFY_TOKEN` | Facultatif (serveur ntfy protégé) |
+| `NTFY_ADMIN_TOPIC` | Facultatif : topic de l'administrateur, distinct de `NTFY_TOPIC` (anomalies seulement) |
 
 Onglet **Variables** (valeurs non secrètes) :
 
@@ -329,7 +346,7 @@ Une clé révoquée devient inutilisable, même si elle a été exposée par ail
 | Groq | [console.groq.com](https://console.groq.com), *API Keys* : supprimer la clé |
 | Finnhub | Tableau de bord : régénérer la clé (l'ancienne cesse de fonctionner) |
 | GitHub (jeton cron-job.org) | *Developer settings → Fine-grained tokens* : supprimer le jeton `cron-job.org AI-Watchtower` |
-| GitHub | *Settings → Secrets and variables → Actions* : supprimer les secrets (`DATABASE_URL`, `LLM_API_KEY`, `FINNHUB_API_KEY`, `NTFY_TOPIC`, `HTTP_USER_AGENT`) et les variables |
+| GitHub | *Settings → Secrets and variables → Actions* : supprimer les secrets (`DATABASE_URL`, `LLM_API_KEY`, `FINNHUB_API_KEY`, `NTFY_TOPIC`, `NTFY_ADMIN_TOPIC`, `HTTP_USER_AGENT`) et les variables |
 
 ### 3. Supprimer les données
 

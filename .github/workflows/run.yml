@@ -35,6 +35,8 @@ jobs:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
       NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
+      # Topic de l'administrateur (anomalies seulement) : facultatif.
+      NTFY_ADMIN_TOPIC: ${{ secrets.NTFY_ADMIN_TOPIC }}
       FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
       LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
       HTTP_USER_AGENT: ${{ secrets.HTTP_USER_AGENT }}

@@ -12,7 +12,9 @@ réservé en base avant l'envoi, comme les alertes.
 - le quotidien est dû chaque jour à partir de `send_hour` (8 h, Paris) ; l'hebdo, le dimanche
   à partir de la même heure, et rattrapé le lundi s'il n'est pas parti la veille ;
 - la journée est tranchée à la première exécution où le résumé est dû : une journée sans
-  événement est marquée faite, sans notification (sinon un résumé pourrait partir à 15 h) ;
+  événement donne un court message de faible priorité, sans son (« Journée calme… »), qui
+  prouve aussi que l'agent tourne ; la journée est alors close (sinon un résumé pourrait
+  partir à 15 h) ;
 - la fenêtre court depuis le résumé précédent du même type (envoyé ou marqué fait), au plus
   48 h (quotidien) ou 8 jours (hebdo) : ni doublon ni trou quand l'heure d'exécution varie.
 """
@@ -207,6 +209,39 @@ def daily_notification(
     return Notification(title=f"Veille du {day}", body=body, priority=3, tags=["newspaper"])
 
 
+CALM_SCOPE = "rien d'important chez Nvidia, Anthropic et OpenAI."
+
+
+def calm_notification(
+    kind: Kind, *, alerts_sent: int, now: datetime, tz: str, key: str, priority: int
+) -> Notification:
+    """Période sans événement à résumer. Faible priorité : ni son ni vibration (ntfy).
+
+    Si des alertes immédiates sont parties pendant la période, « rien d'important » serait
+    faux : on dit seulement qu'il n'y a rien d'autre.
+    """
+    if alerts_sent:
+        body = "Rien d'autre à signaler en dehors des alertes déjà envoyées."
+    elif kind == "daily":
+        body = f"Journée calme : {CALM_SCOPE}"
+    else:
+        body = f"Semaine calme : {CALM_SCOPE}"
+    if kind == "daily":
+        title = f"Veille du {format_day_fr(now.astimezone(ZoneInfo(tz)).date())}"
+    else:
+        title = f"Veille de la semaine {week_number(key)}"
+    return Notification(title=title, body=body, priority=priority, tags=["white_check_mark"])
+
+
+def alerts_sent_between(conn: Conn, since: datetime, until: datetime) -> int:
+    row = conn.execute(
+        "SELECT count(*) FROM notifications WHERE kind = 'instant' AND sent_at > %s "
+        "AND sent_at <= %s",
+        (since, until),
+    ).fetchone()
+    return int(str(row[0])) if row else 0
+
+
 def weekly_notification(events: list[DigestEvent], trends: list[str], week: int) -> Notification:
     body = "Les plus importants :\n" + "\n".join(_line(e) for e in events)
     if trends:
@@ -222,7 +257,7 @@ class DigestResult:
     key: str = ""
     events: int = 0
     sent: bool = False
-    marked_done: bool = False  # journée (ou semaine) vide, tranchée sans notification
+    calm: bool = False  # période vide : message « calme » à la place du résumé
     skipped: str | None = None  # raison, si rien n'est parti
 
     def as_dict(self) -> dict[str, object]:
@@ -230,7 +265,7 @@ class DigestResult:
             "key": self.key,
             "events": self.events,
             "sent": self.sent,
-            "marked_done": self.marked_done,
+            "calm": self.calm,
             "skipped": self.skipped,
         }
 
@@ -245,13 +280,14 @@ async def run_digest(
     now: datetime,
     dry_run: bool = False,
     key: str | None = None,
-    mark_empty: bool = False,
+    calm: bool = False,
 ) -> DigestResult:
     """Construit et envoie un résumé.
 
     `key` : clé à réserver (par défaut, celle du jour ou de la semaine de `now`).
-    `mark_empty` : une période vide est réservée quand même, sans notification (envoi
-    planifié). Sans cette option (commande `veille digest`), rien n'est enregistré.
+    `calm` : une période vide donne un message « calme » de faible priorité, réservé comme un
+    résumé (envoi planifié). Sans cette option (commande `veille digest`), rien n'est envoyé
+    ni enregistré.
     """
     cfg = settings.digest
     tz = settings.notify.timezone
@@ -279,14 +315,20 @@ async def run_digest(
         )  # fmt: skip
     result.events = len(events)
     if not events:
-        result.skipped = "aucun événement"
-        if mark_empty and not dry_run:
-            with conn.transaction():
-                result.marked_done = claim_notification(
-                    conn, kind=kind, event_id=None, dedup_key=key, sent_at=now
-                )
-        log.info("résumé non envoyé : aucun événement", kind=kind, marked_done=result.marked_done)
-        return result
+        if not calm:
+            result.skipped = "aucun événement"
+            log.info("résumé non envoyé : aucun événement", kind=kind)
+            return result
+        result.calm = True
+        msg = calm_notification(
+            kind,
+            alerts_sent=alerts_sent_between(conn, since, now),
+            now=now,
+            tz=tz,
+            key=key,
+            priority=cfg.calm_priority,
+        )
+        return await _deliver(conn, notifiers, msg, result, now=now, dry_run=dry_run)
 
     model = settings.llm_model_summary
     intro: str | None = None
@@ -305,13 +347,27 @@ async def run_digest(
         if kind == "daily"
         else weekly_notification(events, trends, week_number(key))
     )
+    return await _deliver(conn, notifiers, msg, result, now=now, dry_run=dry_run)
+
+
+async def _deliver(
+    conn: Conn,
+    notifiers: list[Notifier],
+    msg: Notification,
+    result: DigestResult,
+    *,
+    now: datetime,
+    dry_run: bool,
+) -> DigestResult:
+    """Réserve la clé puis envoie ; la réservation est annulée si aucun canal n'accepte."""
     if dry_run:
         await send_all(notifiers, msg)
         return result
-
     try:
         with conn.transaction():
-            if not claim_notification(conn, kind=kind, event_id=None, dedup_key=key, sent_at=now):
+            if not claim_notification(
+                conn, kind=result.kind, event_id=None, dedup_key=result.key, sent_at=now
+            ):
                 result.skipped = "déjà envoyé"
                 return result
             if await send_all(notifiers, msg) == 0:
@@ -320,7 +376,7 @@ async def run_digest(
         result.skipped = "aucun canal n'a accepté"
         return result
     result.sent = True
-    log.info("résumé envoyé", kind=kind, events=len(events), key=key)
+    log.info("résumé envoyé", kind=result.kind, events=result.events, calm=result.calm)
     return result
 
 
@@ -348,7 +404,7 @@ async def scheduled_digests(
             continue
         try:
             result = await run_digest(
-                kind, conn, settings, notifiers, llm, now=now, key=key, mark_empty=True
+                kind, conn, settings, notifiers, llm, now=now, key=key, calm=True
             )
         except Exception as exc:
             log.error("échec du résumé planifié", kind=kind, error=repr(exc))

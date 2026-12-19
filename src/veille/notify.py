@@ -166,6 +166,19 @@ def build_notifiers(settings: Settings, *, dry_run: bool = False) -> list[Notifi
     return notifiers
 
 
+def build_admin_notifier(settings: Settings, *, dry_run: bool = False) -> Notifier | None:
+    """Canal de l'administrateur (anomalies seulement), ou None si NTFY_ADMIN_TOPIC est vide."""
+    if dry_run or not settings.ntfy_admin_topic:
+        return None
+    token = settings.ntfy_token.get_secret_value() if settings.ntfy_token else None
+    return NtfyNotifier(
+        settings.ntfy_server,
+        settings.ntfy_admin_topic,
+        token,
+        user_agent=settings.http_user_agent,
+    )
+
+
 # --- Mise en forme des alertes ----------------------------------------------------------
 
 # Emoji ntfy par catégorie (noms courts, affichés devant le titre par l'appli ntfy).
