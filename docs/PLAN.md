@@ -316,6 +316,27 @@ AI-Watchtower/
 - Documenter dans le README la procédure complète de déploiement.
 - **Critère de fin** : une semaine de fonctionnement sans intervention, sans doublon, et des stats d'exécution consultables dans la table `runs`.
 
+### Bilan de la phase 3 : décisions (19 décembre 2026)
+
+Semaine de test du 12 au 19/12. Corrigé et déployé le même jour : type de nouvelle plafonné, fusion par clé d'événement (voir 4.5), message « journée calme » et topic de l'administrateur (voir 4.7).
+
+Points laissés ouverts en phase 2, désormais tranchés (à ne pas rouvrir sans fait nouveau) :
+
+1. **Seuil de regroupement : on garde 0,85.** La fusion par clé corrige les reprises que la baisse à 0,80 devait rattraper (cas GPT-6.3), sans le risque de fusionner deux nouvelles différentes. Le seuil reste réglable dans `config.toml` si l'évaluation montre des doublons.
+2. **Liens dans le résumé quotidien : en test.** Un lien court par événement, au format Markdown (`[CNBC](…)`). Le rendu dépend de l'appli ntfy et n'est pas documenté pour iOS : une notification de test a été envoyée le 19/12 sur iPhone, à vérifier dans le volet et dans l'appli. Si le lien s'affiche en entier, on garde le résumé sans liens. En Markdown, chaque événement doit être un élément de liste : un simple retour à la ligne ne sépare pas les lignes.
+3. **Alertes de cours la nuit : on garde le report.** Une clôture à +9 % à 22 h n'est pas urgente, la bourse est fermée. Les variations de plus de 10 % valent 5 et passent déjà la nuit.
+4. **Pas de résumé LLM pour les événements de règle.** « Dépôt SEC 8-K : résultats financiers » ou « NVDA −7,8 % » est déjà clair. Un appel LLM coûterait du quota pour peu de valeur.
+5. **Entreprise : la détection par le code fait foi**, car elle est fiable et insensible à l'injection de prompt. On enregistre en plus la réponse du LLM, et on compte les **désaccords** : le LLM nomme une autre entreprise que le code (`multiple` n'en est pas un). Le risque : un article mal attribué ne peut pas fusionner avec l'événement de même clé chez la bonne entreprise (les clés sont comparées par entreprise), et produit un doublon d'alerte. On n'agira que si les désaccords sont fréquents.
+6. **Tri trop prudent ou non : à trancher par l'évaluation** (`veille eval`, ci-dessous), pas à l'intuition. L'erreur la plus grave serait une vraie annonce classée « suite », donc plafonnée à 3 (trace : `type_cap` dans `importance_adjustments`). Les règles couvrent les dépôts SEC et les cours, mais pas un lancement de modèle ni un départ de dirigeant.
+
+Toujours à surveiller : un 4 du LLM avec source officielle ne passe pas à 5 (plafond des bonus). Aucun cas pendant la semaine de test.
+
+**Prochaine étape : `veille eval`, version minimale** (objectif : clore le projet avant Noël). L'utilisateur note lui-même des événements triés, et le programme compare avec le tri. Deux échantillons, aux résultats calculés séparément :
+- environ **20 événements tirés au hasard**, pour le taux d'accord global ;
+- **tous les événements plafonnés par leur type** sur la période, pour repérer les ratés. Ce sont les cas les plus difficiles : les mêler à l'échantillon aléatoire fausserait le taux d'accord.
+
+Le comptage des désaccords sur l'entreprise (point 5) y est rattaché. La conception détaillée est à valider avant d'écrire le code.
+
 ### Phase 4 : options (seulement si je le demande)
 - **Chat RAG** sur l'historique (« pourquoi NVDA a baissé mardi ? »). Ça demande un processus qui tourne en continu (petite interface web ou CLI interactive), donc hors GitHub Actions : à faire tourner sur ma machine ou sur une VM gratuite. Ne pas commencer sans mon accord.
 - Catégorie **emploi** : nouvelles offres chez les trois entreprises (Paris, Europe, remote), via les API publiques de leurs outils de recrutement. Vérifier lequel chaque entreprise utilise.
