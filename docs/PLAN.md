@@ -338,7 +338,7 @@ Décidé ensuite, à la relecture des résumés de la semaine (estimation manuel
 - **type `unrelated`, plafonné à 1** : des articles sans rapport réel, notés 4, étaient entrés dans le résumé (SynthID de Google et contrats à terme de Coinbase classés Nvidia, un outil tiers de Hacker News, l'opération NORAD d'OpenAI) ;
 - le quotidien de la semaine comptait de 2 à 16 événements éligibles (10 au plus affichés). Avec la fusion par clé, les plafonds et ces deux règles, l'estimation tombe à 1 à 12 par jour.
 
-**Prochaine étape : `veille eval`, version minimale** (objectif : clore le projet avant Noël). L'utilisateur note lui-même des événements triés, et le programme compare avec le tri. Deux échantillons, aux résultats calculés séparément :
+**Prochaine étape : `veille eval`, version minimale.** L'utilisateur note lui-même des événements triés, et le programme compare avec le tri. Deux échantillons, aux résultats calculés séparément :
 - environ **20 événements tirés au hasard**, pour le taux d'accord global ;
 - **tous les événements plafonnés par leur type** sur la période, pour repérer les ratés. Ce sont les cas les plus difficiles : les mêler à l'échantillon aléatoire fausserait le taux d'accord.
 
