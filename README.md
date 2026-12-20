@@ -146,7 +146,9 @@ résumés dus.
   regroupés par entreprise, avec une introduction de deux phrases rédigée par le LLM, puis
   « + N autres événements » s'il y en a davantage.
 - **Hebdo**, le dimanche à partir de 8 h : les 10 événements les plus importants et
-  3 tendances. Si aucune exécution n'aboutit le dimanche, il part le lundi.
+  3 tendances. Si aucune exécution n'aboutit le dimanche, il part le lundi. Il **s'ajoute**
+  au quotidien, il ne le remplace pas : le dimanche, les deux partent dans la même
+  exécution, le quotidien d'abord.
 - Sous chaque événement, son lien le plus officiel, en adresse brute (cliquable dans l'appli
   ntfy, qui n'interprète pas le Markdown sur iOS), sans paramètres de suivi. Un message trop
   long pour ntfy (plus de 4 096 octets) est raccourci par la fin.
@@ -159,6 +161,15 @@ résumés dus.
   preuve que l'agent tourne. Même principe pour l'hebdo (« Semaine calme »).
 - Un résumé en échec n'interrompt pas l'exécution ; il est retenté à la suivante. Le compte
   rendu est enregistré dans `runs.stats` (`digests`).
+
+**Constat sur le premier hebdo complet (20 décembre 2026).** Sur ses 10 lignes, 4 à 6 sont
+d'anciens faux 5 de la semaine de test, notés avant les règles du bilan (type de nouvelle,
+fusion par clé, bonus officiel réservé aux annonces) : la chronologie du scandale Jensen Huang
+(172), l'article de recherche « Dynamic Weird Machine Programming » (147), « Nvidia
+reportedly pauses… » (142), les réactions à GPT-6.3 (205), et deux cas discutables : le
+différend ASML (116) et l'audition de Lutnick (183). Ils ne sont pas re-notés : l'hebdo du
+27 décembre, le premier dont tous les événements sont triés avec les nouvelles règles,
+servira de vérification.
 
 ## Surveillance
 
