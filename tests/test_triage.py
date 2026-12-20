@@ -172,6 +172,20 @@ async def test_injected_output_that_breaks_the_schema_falls_back_to_2(conn: stor
     assert (importance, llm_importance) == (2, 2)
     assert summary == title  # repli : le titre tient lieu de résumé
     assert llm.calls == 2 and stats.fallbacks == 1
+    # « multiple » du repli n'est pas une réponse du LLM : pas d'entreprise enregistrée.
+    assert _row(conn, "SELECT llm_company FROM events WHERE title = %s", title) == (None,)
+
+
+@pytest.mark.db
+async def test_llm_company_is_stored_beside_the_detected_one(conn: store.Conn) -> None:
+    """Point 5 du bilan : le code fait foi, la réponse du LLM sert à compter les désaccords."""
+    title = "Skydive raises funding, built on Claude"
+    _group(conn, make_article(title, company="anthropic"))
+    await _triage(conn, FakeChat(triage_json(3, company="openai")))
+    assert _row(conn, "SELECT company, llm_company FROM events WHERE title = %s", title) == (
+        "anthropic",
+        "openai",
+    )
 
 
 @pytest.mark.db

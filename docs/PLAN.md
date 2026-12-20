@@ -344,6 +344,13 @@ Décidé ensuite, à la relecture des résumés de la semaine (estimation manuel
 
 Le comptage des désaccords sur l'entreprise (point 5) y est rattaché. La conception détaillée est à valider avant d'écrire le code.
 
+**Conception validée et codée le 20/12** (`veille eval`, migration 008) :
+- `events.llm_company` : l'entreprise renvoyée par le LLM, enregistrée par le tri (NULL pour un repli après JSON invalide, et pour les événements triés avant la migration) ;
+- `eval_ratings` : une note par événement ; `in_random` marque l'échantillon aléatoire, enregistré au tirage (avant la note) pour rester stable quand de nouveaux événements arrivent ;
+- événements retenus : triés par le LLM depuis `[eval] since` (20/12/2026), hors fusionnés et amorçage. Un événement plafonné tiré au hasard compte dans les deux échantillons, noté une fois ;
+- affichage : titre, entreprise détectée, date, **résumé du LLM** (gardé, le titre seul est souvent trop court ; c'est une limite indiquée dans les résultats) et liens. Ni note, ni type, ni ajustements, ni entreprise du LLM ; ordre mélangé, pour ne pas trahir l'échantillon ;
+- comparaison avec la note **finale**. `--report` écrit `eval/resultats.md` (date, chiffres avec leur base, limites) et `eval/notes.csv` ; `--no-save` fait un essai sans rien écrire.
+
 ### Phase 4 : options (seulement si je le demande)
 - **Chat RAG** sur l'historique (« pourquoi NVDA a baissé mardi ? »). Ça demande un processus qui tourne en continu (petite interface web ou CLI interactive), donc hors GitHub Actions : à faire tourner sur ma machine ou sur une VM gratuite. Ne pas commencer sans mon accord.
 - Catégorie **emploi** : nouvelles offres chez les trois entreprises (Paris, Europe, remote), via les API publiques de leurs outils de recrutement. Vérifier lequel chaque entreprise utilise.

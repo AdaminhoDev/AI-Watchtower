@@ -66,6 +66,7 @@ Pour un serveur auto-hébergé : `NTFY_SERVER=https://ntfy.mondomaine.fr` et év
 | `veille run [--dry-run] [--bootstrap]` | Une exécution : collecte, règles, regroupement, tri LLM, alertes, puis résumés dus (voir plus bas). `--dry-run` n'envoie rien et n'enregistre aucun envoi : les alertes sont affichées dans la console (la collecte et le tri, eux, sont enregistrés) ; aucun résumé |
 | `veille digest --daily\|--weekly [--dry-run]` | Envoi à la main du résumé quotidien ou hebdomadaire, s'il n'est pas déjà parti (normalement, `veille run` s'en charge) |
 | `veille test-notify [--dry-run]` | Envoie une notification de test sur chaque canal activé |
+| `veille eval [--since AAAA-MM-JJ] [--no-save]` / `veille eval --report` | Évaluation du tri : je note des événements sans voir la note du LLM, puis le programme compare (voir plus bas) |
 
 ## Sources surveillées
 
@@ -184,6 +185,35 @@ reçoit un message qu'en cas d'anomalie, constatée à la fin de chaque `veille 
 Les seuils sont dans `config.toml` (section `[admin]`). Au plus un message par anomalie et par
 jour. Si plus rien ne tourne, ce contrôle ne tourne pas non plus : c'est alors l'absence du
 message quotidien qui alerte (et GitHub envoie un e-mail quand un workflow échoue).
+
+## Évaluation du tri (`veille eval`)
+
+Pour mesurer le tri au lieu de le juger à l'intuition, je note moi-même des événements triés
+par le LLM, puis le programme compare ma note à la note finale du tri (celle qui décide des
+alertes et des résumés). Deux échantillons, aux résultats séparés :
+
+- **20 événements tirés au hasard**, pour le taux d'accord global. Le tirage est enregistré :
+  il reste le même d'une séance à l'autre ;
+- **tous les événements plafonnés par leur type** (une suite ramenée à 3, une analyse à 2…).
+  Ce sont les cas difficiles : un raté ici, c'est une vraie annonce prise pour une suite.
+
+`veille eval` affiche les événements un par un, dans un ordre mélangé : titre, entreprise,
+date, résumé du LLM et liens, mais ni la note, ni le type, ni les ajustements. Je tape une note
+de 1 à 5 (`s` pour passer, `q` pour arrêter) ; chaque note est enregistrée tout de suite
+(table `eval_ratings`), une séance interrompue reprend où elle s'était arrêtée.
+`--no-save` fait un essai sans rien enregistrer (par exemple sur d'anciens événements, avec
+`--since 2026-12-12`).
+
+`veille eval --report` calcule, pour chaque échantillon et en indiquant toujours sur combien
+d'événements porte chaque chiffre : l'accord à 1 point près (et l'accord exact), les fausses
+alertes (LLM à 5, moi à 3 ou moins) et les ratés (LLM à 2 ou moins, moi à 4 ou plus). Il
+compte aussi les désaccords sur l'entreprise : le LLM en nomme une autre que celle détectée par
+le code, qui fait foi (`multiple` n'en est pas un ; enregistré depuis la migration 008). Les
+résultats sont écrits dans `eval/resultats.md`, avec leurs limites, et
+mes notes dans `eval/notes.csv`.
+
+La période évaluée commence le 20 décembre 2026 (`[eval] since` dans `config.toml`) : avant,
+le tri n'avait ni le type de nouvelle ni la fusion par clé.
 
 ## Configuration
 

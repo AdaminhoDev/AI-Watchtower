@@ -209,3 +209,10 @@ max_message_bytes = 3800           # ntfy : 4 096 octets au plus, sinon pièce j
 min_runs_24h = 36                  # moins d'exécutions sur 24 h glissantes : anomalie
 max_consecutive_failed_runs = 3    # exécutions en échec d'affilée (erreurs ou interrompues)
 unfinished_after_minutes = 20      # non terminée après ce délai : comptée en échec
+
+# --- Évaluation du tri (`veille eval`) --------------------------------------------------
+[eval]
+since = 2026-12-20                 # événements triés à partir de cette date (Paris)
+sample_size = 20                   # échantillon aléatoire (taux d'accord global)
+seed = 20261220                    # tirage reproductible d'une séance à l'autre
+out_dir = "eval"                   # --report : resultats.md et notes.csv

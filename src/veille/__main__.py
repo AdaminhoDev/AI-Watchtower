@@ -5,12 +5,13 @@ from __future__ import annotations
 import asyncio
 import io
 import sys
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
+from pathlib import Path
 
 import httpx
 import typer
 
-from veille import db, digest, pipeline
+from veille import db, digest, evaluate, pipeline
 from veille.embeddings import FastEmbedder
 from veille.llm import LLM, LLMNotConfiguredError, build_llm
 from veille.log import configure_logging, get_logger
@@ -133,6 +134,60 @@ def digest_cmd(
     log.info(
         "résumé", kind=result.kind, events=result.events, sent=result.sent, skipped=result.skipped
     )
+
+
+@app.command("eval")
+def eval_cmd(
+    since: str | None = typer.Option(
+        None,
+        "--since",
+        help="Triés à partir de cette date (AAAA-MM-JJ, Paris). Défaut : config.toml.",
+    ),
+    show_report: bool = typer.Option(
+        False,
+        "--report",
+        help="Pas de notation : calcule les résultats, les écrit dans resultats.md et notes.csv.",
+    ),
+    no_save: bool = typer.Option(
+        False, "--no-save", help="Essai : rien n'est enregistré (ni tirage ni notes)."
+    ),
+) -> None:
+    """Note des événements triés sans voir la note du LLM, puis compare (taux d'accord…)."""
+    settings = get_settings()
+    cfg, tz = settings.eval, settings.notify.timezone
+    try:
+        start: date = date.fromisoformat(since) if since is not None else cfg.since
+    except ValueError:
+        log.error("date invalide, format attendu : AAAA-MM-JJ", since=since)
+        raise typer.Exit(code=2) from None
+    now = datetime.now(UTC)
+    with db.connect(settings.database_url, autocommit=True) as conn:
+        if show_report:
+            result, events, ratings = evaluate.report(conn, since=start, timezone=tz, now=now)
+            md, csv_path = evaluate.write_outputs(Path(cfg.out_dir), result, events, ratings, tz)
+            typer.echo(evaluate.render_markdown(result, tz))
+            typer.echo(f"Écrit : {md} et {csv_path}")
+            return
+        events, ratings = evaluate.session(
+            conn,
+            since=start,
+            sample_size=cfg.sample_size,
+            seed=cfg.seed,
+            timezone=tz,
+            now=now,
+            ask=input,
+            show=typer.echo,
+            save=not no_save,
+        )
+    if no_save:
+        typer.echo("")
+        typer.echo(
+            evaluate.render_markdown(
+                evaluate.build_report(events, ratings, since=start, now=now), tz
+            )
+        )
+    else:
+        typer.echo("Notes enregistrées. Résultats : veille eval --report")
 
 
 def _notifiers_or_exit(settings: Settings, dry_run: bool) -> list[Notifier]:

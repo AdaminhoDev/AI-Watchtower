@@ -417,11 +417,12 @@ async def triage_pending(
             stats.failed += 1
             stats.remaining = len(rows) - index
             break
+        fallback = result is None
         if result is None:
             log.warning("tri LLM invalide, repli sur importance 2", event_id=event_id)
             stats.fallbacks += 1
             result = FALLBACK.model_copy(update={"summary_fr": articles[0].title[:400]})
-        saved = save_triage(conn, event_id, result, cfg, now=now)
+        saved = save_triage(conn, event_id, result, cfg, now=now, fallback=fallback)
         stats.triaged += 1
         stats.merged += saved.merged_into is not None
     return stats
@@ -455,9 +456,18 @@ def merge_target(
 
 
 def save_triage(
-    conn: Conn, event_id: int, result: Triage, cfg: TriageConfig, *, now: datetime
+    conn: Conn,
+    event_id: int,
+    result: Triage,
+    cfg: TriageConfig,
+    *,
+    now: datetime,
+    fallback: bool = False,
 ) -> Saved:
+    """Enregistre le tri. `fallback` : repli après un JSON invalide, l'entreprise n'est alors
+    pas celle du LLM (`llm_company` reste NULL)."""
     key = normalize_key(result.event_key)
+    llm_company = None if fallback else result.company
     with conn.transaction():
         row = conn.execute(
             "SELECT company, first_seen FROM events WHERE id = %s", (event_id,)
@@ -480,7 +490,7 @@ def save_triage(
             UPDATE events SET category = %s, llm_importance = %s, importance = %s,
                               importance_adjustments = %s, summary_fr = %s, is_rumor = %s,
                               news_type = %s, event_key = %s, merged_into = %s,
-                              triggered_by = 'llm', triaged_at = %s
+                              llm_company = %s, triggered_by = 'llm', triaged_at = %s
             WHERE id = %s
             """,
             (
@@ -493,6 +503,7 @@ def save_triage(
                 result.news_type,
                 key,
                 target,
+                llm_company,
                 now,
                 event_id,
             ),
@@ -547,7 +558,8 @@ def _merge(
             """
             UPDATE events t SET category = %s, llm_importance = %s, importance = %s,
                                 importance_adjustments = %s, summary_fr = %s, is_rumor = %s,
-                                news_type = %s, title = m.title, source_url = m.source_url
+                                news_type = %s, llm_company = %s, title = m.title,
+                                source_url = m.source_url
             FROM events m
             WHERE t.id = %s AND m.id = %s
             """,
@@ -559,6 +571,7 @@ def _merge(
                 result.summary_fr,
                 result.is_rumor,
                 result.news_type,
+                result.company,
                 target,
                 event_id,
             ),

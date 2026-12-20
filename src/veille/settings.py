@@ -12,6 +12,7 @@ Le chemin du fichier TOML peut être changé avec la variable `VEILLE_CONFIG`.
 from __future__ import annotations
 
 import os
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -243,6 +244,16 @@ class AdminConfig(_Section):
     unfinished_after_minutes: int = Field(default=20, ge=1)
 
 
+class EvalConfig(_Section):
+    """`veille eval` : notation à la main d'un échantillon d'événements triés."""
+
+    # Début de la période évaluée (date de Paris) : le tri dans sa forme actuelle.
+    since: date = date(2026, 12, 20)
+    sample_size: int = Field(default=20, ge=1)  # échantillon aléatoire
+    seed: int = 20261220  # tirage reproductible
+    out_dir: str = "eval"  # résultats (Markdown) et notes (CSV), écrits par --report
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -279,6 +290,7 @@ class Settings(BaseSettings):
     triage: TriageConfig = Field(default_factory=TriageConfig)
     digest: DigestConfig = Field(default_factory=DigestConfig)
     admin: AdminConfig = Field(default_factory=AdminConfig)
+    eval: EvalConfig = Field(default_factory=EvalConfig)
 
     @classmethod
     def settings_customise_sources(
