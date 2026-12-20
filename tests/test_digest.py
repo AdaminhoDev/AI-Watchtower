@@ -285,9 +285,14 @@ async def test_empty_day_is_settled_at_the_first_run_after_8am(conn: store.Conn)
 async def test_weekly_on_sunday_then_nothing_on_monday(conn: store.Conn) -> None:
     _event_at(conn, 5, "Grosse annonce de la semaine.", _paris(10, 12, 0))
     recorder, report, _ = await _scheduled(conn, _paris(13, 8, 17))
-    digests = [m.title for m in recorder.sent if m.priority == 3]
-    assert digests == ["Veille de la semaine 50"]  # 5 : pas au quotidien
-    assert report["weekly"]["sent"] is True and report["daily"]["calm"] is True
+    assert [m.priority for m in recorder.sent] == [2]  # quotidien « calme » (5 : pas au quotidien)
+    assert report["weekly"] == {
+        "key": "weekly:2026-W50", "sent": False, "skipped": "après le quotidien",
+    }  # fmt: skip
+
+    recorder, report, _ = await _scheduled(conn, _paris(13, 8, 47))  # exécution suivante
+    assert [m.title for m in recorder.sent] == ["Veille de la semaine 50"]
+    assert report["weekly"]["sent"] is True and report["daily"]["skipped"] == "déjà envoyé"
 
     recorder, report, _ = await _scheduled(conn, _paris(14, 8, 17))
     assert [m.priority for m in recorder.sent] == [2]  # seul le quotidien « calme » du lundi
@@ -298,8 +303,24 @@ async def test_weekly_on_sunday_then_nothing_on_monday(conn: store.Conn) -> None
 async def test_weekly_missed_on_sunday_is_caught_up_on_monday(conn: store.Conn) -> None:
     _event_at(conn, 5, "Grosse annonce de la semaine.", _paris(10, 12, 0))
     recorder, report, _ = await _scheduled(conn, _paris(14, 9, 17))  # aucune exécution dimanche
-    assert [m.title for m in recorder.sent if m.priority == 3] == ["Veille de la semaine 50"]
+    assert report["weekly"]["skipped"] == "après le quotidien"  # le quotidien du lundi d'abord
+    recorder, report, _ = await _scheduled(conn, _paris(14, 9, 47))
+    assert [m.title for m in recorder.sent] == ["Veille de la semaine 50"]
     assert report["weekly"]["key"] == "weekly:2026-W50"
+
+
+@pytest.mark.db
+async def test_weekly_goes_in_the_same_run_if_the_daily_was_not_sent(conn: store.Conn) -> None:
+    """Le report n'a lieu que si le quotidien vient de partir : un quotidien déjà envoyé plus
+    tôt dans la journée, ou en échec, ne bloque pas l'hebdo."""
+    with conn.transaction():
+        store.claim_notification(
+            conn, kind="daily", event_id=None, dedup_key="daily:2026-12-13",
+            sent_at=_paris(13, 8, 17),
+        )  # fmt: skip
+    recorder, report, _ = await _scheduled(conn, _paris(13, 8, 47))
+    assert report["daily"]["skipped"] == "déjà envoyé"
+    assert [m.title for m in recorder.sent] == ["Veille de la semaine 50"]
 
 
 @pytest.mark.db
@@ -331,7 +352,8 @@ async def test_calm_day_after_an_alert_says_nothing_else(conn: store.Conn) -> No
 
 @pytest.mark.db
 async def test_calm_week(conn: store.Conn) -> None:
-    recorder, report, _ = await _scheduled(conn, _paris(13, 8, 17))  # dimanche, rien du tout
+    await _scheduled(conn, _paris(13, 8, 17))  # dimanche, rien du tout : quotidien calme
+    recorder, report, _ = await _scheduled(conn, _paris(13, 8, 47))
     bodies = {m.title: m.body for m in recorder.sent}
     assert bodies["Veille de la semaine 50"] == (
         "Semaine calme : rien d'important chez Nvidia, Anthropic et OpenAI."

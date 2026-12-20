@@ -10,7 +10,9 @@ réservé en base avant l'envoi, comme les alertes.
 
 **Envoi planifié** (pendant `veille run`, voir `scheduled_digests`) :
 - le quotidien est dû chaque jour à partir de `send_hour` (8 h, Paris) ; l'hebdo, le dimanche
-  à partir de la même heure, et rattrapé le lundi s'il n'est pas parti la veille ;
+  à partir de la même heure, et rattrapé le lundi s'il n'est pas parti la veille. Si le
+  quotidien vient de partir, l'hebdo attend l'exécution suivante (environ 30 min) : l'iPhone
+  ne garde pas deux notifications reçues dans la même seconde ;
 - la journée est tranchée à la première exécution où le résumé est dû : une journée sans
   événement donne un court message de faible priorité, sans son (« Journée calme… »), qui
   prouve aussi que l'agent tourne ; la journée est alors close (sinon un résumé pourrait
@@ -456,6 +458,17 @@ async def scheduled_digests(
         key = due_key(kind, now, tz, settings.digest.send_hour)
         if key is None:
             report[kind] = {"skipped": "pas dû"}
+            continue
+        if (
+            kind == "weekly"
+            and report.get("daily", {}).get("sent") is True
+            and conn.execute("SELECT 1 FROM notifications WHERE dedup_key = %s", (key,)).fetchone()
+            is None
+        ):
+            # Les dimanches 13 et 20/12, partis dans la même seconde que l'hebdo, les
+            # quotidiens n'ont jamais été affichés sur l'iPhone (ntfy les avait acceptés).
+            # L'hebdo attend donc l'exécution suivante, environ 30 min plus tard.
+            report[kind] = {"key": key, "sent": False, "skipped": "après le quotidien"}
             continue
         try:
             result = await run_digest(

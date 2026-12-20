@@ -147,8 +147,9 @@ résumés dus.
   « + N autres événements » s'il y en a davantage.
 - **Hebdo**, le dimanche à partir de 8 h : les 10 événements les plus importants et
   3 tendances. Si aucune exécution n'aboutit le dimanche, il part le lundi. Il **s'ajoute**
-  au quotidien, il ne le remplace pas : le dimanche, les deux partent dans la même
-  exécution, le quotidien d'abord.
+  au quotidien, il ne le remplace pas : le quotidien part d'abord, l'hebdo à l'exécution
+  suivante, une demi-heure plus tard. Partis dans la même seconde, les deux messages
+  s'affichaient mal sur l'iPhone : seul l'hebdo restait visible.
 - Sous chaque événement, son lien le plus officiel, en adresse brute (cliquable dans l'appli
   ntfy, qui n'interprète pas le Markdown sur iOS), sans paramètres de suivi. Un message trop
   long pour ntfy (plus de 4 096 octets) est raccourci par la fin.
