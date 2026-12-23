@@ -122,17 +122,28 @@ Pour savoir si le tri est bon, j'ai noté moi-même des événements **sans voir
 | Accord à 1 point près | **80 %** (16 sur 20) |
 | Accord exact | 45 % (9 sur 20) |
 | Ratés (tri à 2 ou moins, moi à 4 ou plus) | **1** sur 8 événements notés 2 ou moins |
-| Fausses alertes (tri à 5, moi à 3 ou moins) | non mesurable : aucun 5 dans l'échantillon |
+| Fausses alertes (tri à 5, moi à 3 ou moins) | non mesurable : aucun 5 dans l'échantillon (voir la limite connue ci-dessous) |
 | Entreprise mal attribuée par le LLM | **0** sur 44 événements |
 
 Ce que l'évaluation montre :
-- **Le tri est plutôt prudent** : sur les 11 écarts, il note plus bas que moi 8 fois. C'est
-  l'inverse du défaut constaté pendant la semaine de test (les faux 5).
+- **Sur les notes ordinaires, le tri est plutôt prudent** : sur les 11 écarts, il note plus
+  bas que moi 8 fois.
 - **Le seul raté** est un billet officiel d'OpenAI sur sa politique de sécurité : le flux RSS
   n'en donne qu'une phrase, et le titre (« An update on… ») l'a fait classer comme « suite »,
   ce qui lui a retiré le bonus de source officielle.
 - **Aucun désaccord sur l'entreprise** : la détection par mots-clés du code, qui fait foi,
   et le LLM sont d'accord sur les 44 cas comparables. Rien à corriger de ce côté.
+
+**Limite connue : il reste de faux 5.** L'échantillon aléatoire ne contenait aucun 5, j'ai
+donc relu à part les alertes immédiates venues du LLM depuis les correctifs du 19/12 :
+**2 sur 5 sont de faux 5**. L'une est un cas client publié sur le blog d'OpenAI (« Hebbia
+gets the right answer in 40% fewer steps with GPT-6.3 »), résumé comme un lancement de
+GPT-6.3. L'autre est une rétrospective de fin d'année de Wired (« 2026 Was the Year of ‘Too
+Big to Fire’ »), résumée comme une démission. La cause est commune : **un article qui cite un
+produit ou une personne est pris pour l'annonce elle-même**. Le type « annonce » ne fait alors
+pas jouer les plafonds. C'est la prochaine piste d'amélioration, par exemple en distinguant
+dans le prompt le sujet d'un article de ce qu'il cite, ou en exigeant plusieurs sources
+indépendantes avant une alerte du LLM (les deux cas venaient chacun d'un seul site). Les règles n'ont pas été modifiées à ce stade.
 
 Limites, assumées : 20 événements donnent un ordre de grandeur, pas une mesure précise ;
 le résumé du LLM était affiché pendant la notation et a pu orienter mes notes ; un seul
