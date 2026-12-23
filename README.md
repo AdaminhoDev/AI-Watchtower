@@ -21,7 +21,7 @@ fait noter par un LLM encadré par des règles écrites dans le code, puis envoi
 
 Le tout tourne **toutes les 30 minutes, en production, pour 0 €** (GitHub Actions, Neon,
 Groq, ntfy), **sans aucun framework d'agent** : la boucle, l'état, les reprises sur erreur, le
-scoring et la déduplication sont écrits à la main.
+scoring et la déduplication sont implémentés directement, sans bibliothèque d'orchestration.
 
 ### En chiffres (deux semaines de production, du 9 au 23 décembre 2026)
 
@@ -172,7 +172,8 @@ fastembed, tenacity, typer, structlog ; pytest, respx, ruff, mypy ; Docker en lo
 ## Développé avec Claude Code
 
 Le code a été écrit avec [Claude Code](https://claude.com/claude-code), à partir d'un
-**cahier des charges découpé en phases** que j'ai rédigé ([docs/PLAN.md](docs/PLAN.md)) :
+**cahier des charges découpé en phases** que j'ai défini et fait évoluer au fil du projet,
+rédigé avec l'aide d'un assistant IA ([docs/PLAN.md](docs/PLAN.md)) :
 - phase 0 : socle (CI, base, notifications) ; phase 1 : règles sans LLM ; phase 2 :
   regroupement sémantique et tri LLM ; phase 3 : déploiement gratuit et semaine de test ;
   puis le bilan et l'évaluation ;
@@ -289,7 +290,7 @@ nous-mêmes pour la séance précédente s'en écarte de plus de 1 %, c'est elle
    cosinus ≥ 0,85, pgvector), sinon il en crée un. Dix articles sur la même annonce font donc
    un seul événement, et un seul appel au LLM.
 3. Chaque nouvel événement (hors règles) est trié par le LLM : catégorie, type de nouvelle
-   (annonce, suite, analyse), importance de 1 à 5, résumé en français, rumeur ou non, et une
+   (annonce, suite, analyse, sans rapport), importance de 1 à 5, résumé en français, rumeur ou non, et une
    clé d'événement normalisée (`openai:gpt-6.3-astra:launch`). La réponse est un JSON
    validé ; s'il est invalide après un second essai, l'événement reçoit l'importance 2.
 4. **Fusion par clé** : le LLM voit les 30 dernières clés de l'entreprise (avec leur titre)
