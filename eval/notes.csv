@@ -1,0 +1,22 @@
+event_id,trie_le,entreprise_code,entreprise_llm,titre,ma_note,note_finale,note_brute_llm,type,ajustements,echantillon_aleatoire,plafonne
+369,2026-12-20 13:32,openai,,Show HN: A web browser for going down rabbit holes,1,1,1,unrelated,,oui,non
+408,2026-12-21 05:32,nvidia,nvidia,Nvidia customer Megaspeed could face further action in Singapore,3,3,3,follow_up,,oui,non
+416,2026-12-21 06:02,anthropic,anthropic,"Rattle, Anthropic's new language: 70% from open source, under 6% net-new code?",4,4,4,announcement,,oui,non
+430,2026-12-21 12:02,nvidia,nvidia,I Saw the Wacky Huawei AI Machine Taking on Nvidia. It Just Might (Eventually) Work,3,1,1,unrelated,,oui,non
+435,2026-12-21 13:02,nvidia,nvidia,When we look at AI all we see is ourselves,3,2,2,analysis,,oui,non
+443,2026-12-21 15:32,openai,openai,GPT-Ada helps physicists make progress on decades-old problems,4,4,3,announcement,official:+1,oui,non
+444,2026-12-21 15:32,openai,openai,The next generation of game development,2,3,3,follow_up,,oui,non
+457,2026-12-21 19:02,anthropic,anthropic,Updating Claude’s constitution,4,4,3,announcement,official:+1,oui,non
+463,2026-12-21 20:32,anthropic,anthropic,Anthropic releases new Sonnet and Opus models with enhanced 3D skills,2,4,4,announcement,,oui,non
+466,2026-12-21 21:02,anthropic,anthropic,Why biologists sense an AI reckoning ahead,4,3,3,announcement,,oui,non
+478,2026-12-22 01:02,anthropic,anthropic,Piloting a speed limit on AI self-improvement,5,4,3,announcement,official:+1,oui,non
+494,2026-12-22 06:02,anthropic,anthropic,Sitting Congress members have ties to Anthropic,3,2,3,analysis,type_cap:2,non,oui
+503,2026-12-22 09:32,anthropic,anthropic,Ask HN: Where did you move to from Claude Code,1,1,1,follow_up,,oui,non
+510,2026-12-22 11:32,anthropic,anthropic,"AI in science: 5 existential questions, answered",3,1,1,unrelated,,oui,non
+515,2026-12-22 13:32,anthropic,multiple,"OpenAI and Anthropic end year with dizzying number of model rollouts, setting stage for chaotic 2027",3,3,3,announcement,,oui,non
+521,2026-12-22 16:02,openai,openai,Opening an OpenAI Office in Canada,3,3,2,announcement,official:+1,oui,non
+533,2026-12-22 19:32,anthropic,anthropic,There’s Good News and Bad News in Anthropic’s New Open-Source Patch Report,3,4,4,announcement,,oui,non
+543,2026-12-22 21:02,openai,openai,An update on OpenAI’s approach to safety cases,4,2,2,follow_up,,oui,non
+544,2026-12-22 21:02,anthropic,anthropic,Mathematicians challenge OpenAI to show their receipts,3,2,2,announcement,,oui,non
+560,2026-12-23 00:02,anthropic,anthropic,Anthropic's Crypto-Notes,3,3,3,announcement,,oui,non
+587,2026-12-23 05:32,openai,openai,"OpenAI’s ‘wedding’ report shows the risks of humanizing AI, experts say",3,2,2,analysis,,oui,non
